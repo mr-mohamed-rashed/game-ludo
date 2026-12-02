@@ -2685,7 +2685,7 @@ function LudoApp() {
   const SpaceToken = useMemo(() => {
     const theme = selectedBoardSkin || 'classic';
     return memo(function MemoizedLudoToken({ color, isSelectable = false, isAtHome = false }: { color: string; isSelectable?: boolean; isAtHome?: boolean }) {
-      const tokenSizeClass = isAtHome ? 'w-[92%] h-[94%] translate-y-0' : 'w-[116%] h-[124%] -translate-y-[6%]';
+      const tokenSizeClass = isAtHome ? 'w-[88%] h-[90%] translate-y-0' : 'w-[92%] h-[98%] translate-y-0';
 
     // 1. CLASSIC THEME (Traditional 3D Royal Ludo Pawn - Identical to User's Reference Photo)
     if (theme === 'classic') {
@@ -3311,8 +3311,30 @@ function LudoApp() {
     );
   };
 
+  const getLudoCellMetrics = (index: number, expandedTrack: boolean) => {
+    if (!expandedTrack) {
+      return {
+        centerPct: ((index + 0.5) / 15) * 100,
+        sizePct: 100 / 15,
+      };
+    }
+    const CORNER_W = 0.85;
+    const TRACK_W = 1.4;
+    const TOTAL = CORNER_W * 12 + TRACK_W * 3;
+    const cellW = index >= 6 && index <= 8 ? TRACK_W : CORNER_W;
+    let start = 0;
+    for (let i = 0; i < index; i++) {
+      start += i >= 6 && i <= 8 ? TRACK_W : CORNER_W;
+    }
+    return {
+      centerPct: ((start + cellW * 0.5) / TOTAL) * 100,
+      sizePct: (cellW / TOTAL) * 100,
+    };
+  };
+
   // Dedicated Top Overlay Layer for Active Track Pawns (smooth 200ms percentage hop interpolation + capture bursts)
   const renderTokensLayer = () => {
+    const expandedTrack = selectedBoardSkin === 'classic';
     const grouped: Record<string, { r: number; c: number; tokens: Token[] }> = {};
 
     tokens.forEach((t) => {
@@ -3345,18 +3367,18 @@ function LudoApp() {
 
         let offsetX = 0;
         let offsetY = 0;
-        let scaleFactor = 1.08;
+        let scaleFactor = 1;
         if (count === 2) {
-          offsetX = idx === 0 ? -19 : 19;
-          scaleFactor = 0.9;
+          offsetX = idx === 0 ? -18 : 18;
+          scaleFactor = 0.86;
         } else if (count >= 3) {
           offsetX = idx % 2 === 0 ? -18 : 18;
           offsetY = idx < 2 ? -18 : 18;
-          scaleFactor = 0.78;
+          scaleFactor = 0.74;
         }
 
-        const leftPct = ((cell.c + 0.5) / 15) * 100;
-        const topPct = ((cell.r + 0.5) / 15) * 100;
+        const colM = getLudoCellMetrics(cell.c, expandedTrack);
+        const rowM = getLudoCellMetrics(cell.r, expandedTrack);
 
         return (
           <div
@@ -3365,10 +3387,10 @@ function LudoApp() {
               if (isValidMove) handleTokenClick(token);
             }}
             style={{
-              left: `${leftPct}%`,
-              top: `${topPct}%`,
-              width: `${100 / 15}%`,
-              height: `${100 / 15}%`,
+              left: `${colM.centerPct}%`,
+              top: `${rowM.centerPct}%`,
+              width: `${colM.sizePct}%`,
+              height: `${rowM.sizePct}%`,
               transform: `translate(-50%, -50%) translate(${offsetX}%, ${offsetY}%) scale(${scaleFactor})`,
             }}
             className={`absolute flex items-center justify-center pointer-events-auto transition-[left,top,transform] duration-200 ease-out will-change-[left,top] ${
@@ -3386,43 +3408,51 @@ function LudoApp() {
       });
     });
 
-    const footprintDots = footprints.map((f) => (
-      <div
-        key={f.key}
-        style={{
-          left: `${((f.c + 0.5) / 15) * 100}%`,
-          top: `${((f.r + 0.5) / 15) * 100}%`,
-          width: `${100 / 15}%`,
-          height: `${100 / 15}%`,
-          transform: 'translate(-50%, -50%)',
-        }}
-        className="absolute flex items-center justify-center pointer-events-none z-20"
-      >
+    const footprintDots = footprints.map((f) => {
+      const colM = getLudoCellMetrics(f.c, expandedTrack);
+      const rowM = getLudoCellMetrics(f.r, expandedTrack);
+      return (
         <div
-          className={`w-[36%] h-[36%] rounded-full opacity-35 ${
-            f.color === 'red' ? 'bg-rose-500' :
-            f.color === 'green' ? 'bg-emerald-500' :
-            f.color === 'blue' ? 'bg-cyan-500' :
-            'bg-amber-500'
+          key={f.key}
+          style={{
+            left: `${colM.centerPct}%`,
+            top: `${rowM.centerPct}%`,
+            width: `${colM.sizePct}%`,
+            height: `${rowM.sizePct}%`,
+            transform: 'translate(-50%, -50%)',
+          }}
+          className="absolute flex items-center justify-center pointer-events-none z-20"
+        >
+          <div
+            className={`w-[36%] h-[36%] rounded-full opacity-35 ${
+              f.color === 'red' ? 'bg-rose-500' :
+              f.color === 'green' ? 'bg-emerald-500' :
+              f.color === 'blue' ? 'bg-cyan-500' :
+              'bg-amber-500'
+            }`}
+          />
+        </div>
+      );
+    });
+
+    const burstElement = boardBurst ? (() => {
+      const colM = getLudoCellMetrics(boardBurst.c, expandedTrack);
+      const rowM = getLudoCellMetrics(boardBurst.r, expandedTrack);
+      return (
+        <div
+          key={`burst-${boardBurst.key}`}
+          style={{
+            left: `${colM.centerPct}%`,
+            top: `${rowM.centerPct}%`,
+            width: `${colM.sizePct}%`,
+            height: `${rowM.sizePct}%`,
+          }}
+          className={`absolute rounded-full border-4 pointer-events-none z-50 animate-ludo-burst ${
+            boardBurst.kind === 'capture' ? 'border-rose-400 bg-rose-500/35' : 'border-amber-300 bg-amber-400/40'
           }`}
         />
-      </div>
-    ));
-
-    const burstElement = boardBurst ? (
-      <div
-        key={`burst-${boardBurst.key}`}
-        style={{
-          left: `${((boardBurst.c + 0.5) / 15) * 100}%`,
-          top: `${((boardBurst.r + 0.5) / 15) * 100}%`,
-          width: `${100 / 15}%`,
-          height: `${100 / 15}%`,
-        }}
-        className={`absolute rounded-full border-4 pointer-events-none z-50 animate-ludo-burst ${
-          boardBurst.kind === 'capture' ? 'border-rose-400 bg-rose-500/35' : 'border-amber-300 bg-amber-400/40'
-        }`}
-      />
-    ) : null;
+      );
+    })() : null;
 
     return [...footprintDots, burstElement, ...activeTokenItems];
   };
@@ -4884,8 +4914,14 @@ function LudoApp() {
                 selectedBoardSkin === 'classic' ? 'bg-slate-200' : 'bg-slate-950'
               }`}
               style={{
-                gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
-                gridTemplateRows: 'repeat(15, minmax(0, 1fr))',
+                gridTemplateColumns:
+                  selectedBoardSkin === 'classic'
+                    ? 'repeat(6, minmax(0, 0.85fr)) repeat(3, minmax(0, 1.4fr)) repeat(6, minmax(0, 0.85fr))'
+                    : 'repeat(15, minmax(0, 1fr))',
+                gridTemplateRows:
+                  selectedBoardSkin === 'classic'
+                    ? 'repeat(6, minmax(0, 0.85fr)) repeat(3, minmax(0, 1.4fr)) repeat(6, minmax(0, 0.85fr))'
+                    : 'repeat(15, minmax(0, 1fr))',
                 ...(selectedBoardSkin !== 'classic' && BOARD_SKINS[selectedBoardSkin]?.image
                   ? {
                       backgroundImage: `url('${BOARD_SKINS[selectedBoardSkin].image}')`,
