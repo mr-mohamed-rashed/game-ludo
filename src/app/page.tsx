@@ -2685,7 +2685,7 @@ function LudoApp() {
   const SpaceToken = useMemo(() => {
     const theme = selectedBoardSkin || 'classic';
     return memo(function MemoizedLudoToken({ color, isSelectable = false, isAtHome = false }: { color: string; isSelectable?: boolean; isAtHome?: boolean }) {
-      const tokenSizeClass = isAtHome ? 'w-[86%] h-[88%] translate-y-0' : 'w-[100%] h-[106%] translate-y-0';
+      const tokenSizeClass = isAtHome ? 'w-[92%] h-[94%] translate-y-0' : 'w-[116%] h-[124%] -translate-y-[6%]';
 
     // 1. CLASSIC THEME (Traditional 3D Royal Ludo Pawn - Identical to User's Reference Photo)
     if (theme === 'classic') {
@@ -3345,14 +3345,14 @@ function LudoApp() {
 
         let offsetX = 0;
         let offsetY = 0;
-        let scaleFactor = 1;
+        let scaleFactor = 1.08;
         if (count === 2) {
           offsetX = idx === 0 ? -19 : 19;
-          scaleFactor = 0.84;
+          scaleFactor = 0.9;
         } else if (count >= 3) {
           offsetX = idx % 2 === 0 ? -18 : 18;
           offsetY = idx < 2 ? -18 : 18;
-          scaleFactor = 0.72;
+          scaleFactor = 0.78;
         }
 
         const leftPct = ((cell.c + 0.5) / 15) * 100;
@@ -3615,8 +3615,8 @@ function LudoApp() {
             rollDice();
           }
         }}
-        className={`relative w-8 h-8 sm:w-10 sm:h-10 flex items-center justify-center select-none scale-[0.78] sm:scale-95 origin-center ${
-          canClick ? 'cursor-pointer hover:scale-90 sm:hover:scale-105 active:scale-75' : 'cursor-default'
+        className={`relative w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center select-none scale-[0.96] sm:scale-[1.12] origin-center ${
+          canClick ? 'cursor-pointer hover:scale-105 sm:hover:scale-125 active:scale-90' : 'cursor-default'
         }`}
         title={canClick ? (lang === 'ar' ? 'انقر لرمي النرد ثلاثي الأبعاد!' : 'Click to roll 3D dice!') : ''}
         style={{ perspective: '350px' }}
@@ -3864,7 +3864,7 @@ function LudoApp() {
       <div
         key={`corner-${baseColor}`}
         style={gridStyle}
-        className={`w-[88%] h-[88%] ${alignCornerClass} min-w-0 min-h-0 box-border relative rounded-xl sm:rounded-2xl ${colorConfig.bg} border-2 ${colorConfig.border} ${colorConfig.glow} p-1 sm:p-1.5 flex flex-col justify-between overflow-hidden select-none ${
+        className={`w-[96%] h-[96%] ${alignCornerClass} min-w-0 min-h-0 box-border relative rounded-xl sm:rounded-2xl ${colorConfig.bg} border-2 ${colorConfig.border} ${colorConfig.glow} p-1 sm:p-1.5 flex flex-col justify-between overflow-hidden select-none ${
           isTurn ? 'ring-2 ring-inset ring-amber-300 z-20' : 'z-10'
         }`}
       >
@@ -4874,13 +4874,13 @@ function LudoApp() {
             dir="ltr"
             className="rounded-2xl shadow-lg border-2 border-emerald-800/80 relative shrink-0 z-10 mx-auto"
             style={{
-              width: 'min(98vw, 470px, calc(100dvh - 196px))',
-              height: 'min(98vw, 470px, calc(100dvh - 196px))',
+              width: 'min(98vw, 560px, calc(100dvh - 150px))',
+              height: 'min(98vw, 560px, calc(100dvh - 150px))',
             }}
           >
             {/* Bottom Layer: Unified 15x15 Board Grid with tight gaps so track squares stay huge */}
             <div
-              className={`w-full h-full grid gap-[1px] sm:gap-[2px] p-[2px] rounded-[14px] overflow-hidden ${
+              className={`w-full h-full grid gap-[1px] p-[1px] rounded-[14px] overflow-hidden ${
                 selectedBoardSkin === 'classic' ? 'bg-slate-200' : 'bg-slate-950'
               }`}
               style={{

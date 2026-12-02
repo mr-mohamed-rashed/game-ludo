@@ -110,36 +110,106 @@ export function playCoinChime(isMuted: boolean) {
   } catch {}
 }
 
+let sharedDiceNoiseBuffer: AudioBuffer | null = null;
+
+function getDiceNoiseBuffer(ctx: AudioContext): AudioBuffer {
+  if (sharedDiceNoiseBuffer && sharedDiceNoiseBuffer.sampleRate === ctx.sampleRate) {
+    return sharedDiceNoiseBuffer;
+  }
+  const len = Math.floor(ctx.sampleRate * 0.035);
+  const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+  const data = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) {
+    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (ctx.sampleRate * 0.006));
+  }
+  sharedDiceNoiseBuffer = buf;
+  return buf;
+}
+
+/**
+ * Realistic dice-in-a-cup ("كباية نرد") shake followed by decelerating wooden board bounces.
+ */
 export function playDiceRollSound(isMuted: boolean) {
   try {
     const ctx = getSharedAudioContext(isMuted);
     if (!ctx) return;
     const now = ctx.currentTime;
-    for (let i = 0; i < 6; i++) {
-      const time = now + i * 0.08 + Math.random() * 0.02;
-      const osc = ctx.createOscillator();
-      const gain = ctx.createGain();
-      osc.connect(gain);
-      gain.connect(ctx.destination);
-      osc.type = 'triangle';
-      osc.frequency.setValueAtTime(140 - i * 12, time);
-      osc.frequency.exponentialRampToValueAtTime(35, time + 0.04);
-      gain.gain.setValueAtTime(0.12, time);
-      gain.gain.exponentialRampToValueAtTime(0.01, time + 0.04);
-      osc.start(time);
-      osc.stop(time + 0.05);
+    const noiseBuf = getDiceNoiseBuffer(ctx);
 
-      const clickOsc = ctx.createOscillator();
-      const clickGain = ctx.createGain();
-      clickOsc.connect(clickGain);
-      clickGain.connect(ctx.destination);
-      clickOsc.type = 'sine';
-      clickOsc.frequency.setValueAtTime(1300 + Math.random() * 200, time);
-      clickGain.gain.setValueAtTime(0.07, time);
-      clickGain.gain.exponentialRampToValueAtTime(0.004, time + 0.025);
-      clickOsc.start(time);
-      clickOsc.stop(time + 0.03);
-    }
+    const triggerDieHit = (
+      time: number,
+      vol: number,
+      cupFreq: number,
+      clickFreq: number,
+      isCupWall: boolean
+    ) => {
+      // 1. Hollow cup / wooden board resonant noise burst
+      const src = ctx.createBufferSource();
+      src.buffer = noiseBuf;
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(cupFreq, time);
+      bp.Q.setValueAtTime(isCupWall ? 4.2 : 2.2, time);
+
+      const nGain = ctx.createGain();
+      nGain.gain.setValueAtTime(vol * 0.42, time);
+      nGain.gain.exponentialRampToValueAtTime(0.001, time + 0.028);
+
+      src.connect(bp);
+      bp.connect(nGain);
+      nGain.connect(ctx.destination);
+      src.start(time);
+
+      // 2. Hard ivory/resin die click
+      const osc = ctx.createOscillator();
+      const cGain = ctx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(clickFreq, time);
+      cGain.gain.setValueAtTime(vol * 0.14, time);
+      cGain.gain.exponentialRampToValueAtTime(0.001, time + 0.014);
+
+      osc.connect(cGain);
+      cGain.connect(ctx.destination);
+      osc.start(time);
+      osc.stop(time + 0.016);
+
+      // 3. Subtle board thump when landing outside the cup
+      if (!isCupWall) {
+        const thump = ctx.createOscillator();
+        const tGain = ctx.createGain();
+        thump.type = 'triangle';
+        thump.frequency.setValueAtTime(175, time);
+        thump.frequency.exponentialRampToValueAtTime(75, time + 0.024);
+        tGain.gain.setValueAtTime(vol * 0.18, time);
+        tGain.gain.exponentialRampToValueAtTime(0.001, time + 0.026);
+        thump.connect(tGain);
+        tGain.connect(ctx.destination);
+        thump.start(time);
+        thump.stop(time + 0.028);
+      }
+    };
+
+    // Phase 1: Rapid rattling inside the dice cup
+    const cupShakeOffsets = [0.0, 0.038, 0.072, 0.115, 0.152, 0.195, 0.238, 0.278];
+    cupShakeOffsets.forEach((offset, idx) => {
+      const t = now + offset + Math.random() * 0.012;
+      const vol = 0.55 + (idx % 2) * 0.25 + Math.random() * 0.15;
+      const cupFreq = 950 + Math.random() * 550;
+      const clickFreq = 2200 + Math.random() * 900;
+      triggerDieHit(t, vol, cupFreq, clickFreq, true);
+    });
+
+    // Phase 2: Decelerating bounces as the die lands & settles on the board
+    const boardBounceOffsets = [
+      { offset: 0.34, vol: 0.95 },
+      { offset: 0.415, vol: 0.65 },
+      { offset: 0.48, vol: 0.38 },
+      { offset: 0.535, vol: 0.18 },
+    ];
+    boardBounceOffsets.forEach(({ offset, vol }) => {
+      const t = now + offset + Math.random() * 0.008;
+      triggerDieHit(t, vol, 520 + Math.random() * 220, 2400 + Math.random() * 600, false);
+    });
   } catch {}
 }
 
