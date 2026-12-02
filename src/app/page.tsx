@@ -3615,8 +3615,8 @@ function LudoApp() {
             rollDice();
           }
         }}
-        className={`relative w-9 h-9 sm:w-11 sm:h-11 flex items-center justify-center select-none scale-[0.96] sm:scale-[1.12] origin-center ${
-          canClick ? 'cursor-pointer hover:scale-105 sm:hover:scale-125 active:scale-90' : 'cursor-default'
+        className={`relative w-10 h-10 sm:w-12 sm:h-12 flex items-center justify-center select-none scale-[1.06] sm:scale-[1.18] origin-center ${
+          canClick ? 'cursor-pointer hover:scale-[1.14] sm:hover:scale-[1.26] active:scale-95' : 'cursor-default'
         }`}
         title={canClick ? (lang === 'ar' ? 'انقر لرمي النرد ثلاثي الأبعاد!' : 'Click to roll 3D dice!') : ''}
         style={{ perspective: '350px' }}
@@ -3766,7 +3766,7 @@ function LudoApp() {
     return (
       <div
         key={`slot-${baseColor}-${slotIndex}`}
-        className="relative w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-black/40 border border-white/25 shadow-inner flex items-center justify-center overflow-visible shrink-0"
+        className="relative w-full h-full rounded-full bg-slate-300/90 border border-slate-400/60 shadow-inner flex items-center justify-center overflow-visible"
       >
         {isTokenActive && isAtHome && token ? (
           <div
@@ -3777,13 +3777,13 @@ function LudoApp() {
               }
             }}
             className={`w-full h-full rounded-full flex items-center justify-center transition-all ${
-              isValidMove ? 'cursor-pointer animate-bounce ring-2 ring-amber-300 z-30' : ''
+              isValidMove ? 'cursor-pointer animate-bounce ring-2 ring-amber-400 z-30' : ''
             }`}
           >
             <SpaceToken color={baseColor} isSelectable={isValidMove} isAtHome={true} />
           </div>
         ) : !isTokenActive ? (
-          <span className="text-[8px] opacity-20">🔒</span>
+          <span className="text-[8px] opacity-30">🔒</span>
         ) : null}
       </div>
     );
@@ -3994,8 +3994,10 @@ function LudoApp() {
               );
 
               const padsBlock = (
-                <div className="w-full flex items-center justify-around py-0.5 px-0.5">
-                  {slotIndices.map(idx => renderTokenHomeSlot(baseColor, idx))}
+                <div className="flex-1 min-h-0 w-full flex items-center justify-center py-0.5">
+                  <div className="h-full max-h-[82px] sm:max-h-[108px] aspect-square bg-white/95 rounded-lg sm:rounded-xl border border-black/15 shadow-inner grid grid-cols-2 grid-rows-2 gap-1 sm:gap-1.5 p-1 sm:p-1.5">
+                    {slotIndices.map(idx => renderTokenHomeSlot(baseColor, idx))}
+                  </div>
                 </div>
               );
 
@@ -4592,13 +4594,13 @@ function LudoApp() {
       ) : (
         /* Active Game Board - Lightweight Felt Background & 1:1 Mobile Fit */
         <div
-          className="h-[100dvh] w-full max-w-[100vw] flex flex-col justify-between items-center relative overflow-hidden py-1.5 px-1.5 sm:p-2 bg-[#0a3526]"
+          className="h-[100dvh] w-full max-w-[100vw] flex flex-col justify-between items-center relative overflow-hidden py-1 px-0.5 sm:p-1.5 bg-[#0a3526]"
           style={{
             backgroundImage: 'radial-gradient(circle at 50% 35%, #0e4a35 0%, #07261b 100%)',
           }}
         >
           {/* 1. CLEAN 3-ROW TOP BAR (Matching Reference Screenshot) */}
-          <div className="w-full max-w-lg flex flex-col gap-1 z-20 shrink-0 overflow-hidden">
+          <div className="w-full max-w-lg flex flex-col gap-0.5 z-20 shrink-0 overflow-hidden">
             {/* Row 1: Power + Trophy on left | User Profile Chip on right */}
             <div dir="ltr" className="w-full flex items-center justify-between gap-2">
               <div className="flex items-center gap-1.5 shrink-0">
@@ -4634,25 +4636,14 @@ function LudoApp() {
                 </div>
               </div>
 
-              {/* User Profile Chip */}
-              <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 px-2 py-0.5 rounded-full bg-black/35 border border-white/15 shrink-0">
-                <button
-                  type="button"
-                  onClick={() => {
-                    setStatusMessage(lang === 'ar' ? 'تم نسخ رابط دعوة الأصدقاء للغرفة!' : 'Copied room invite link!');
-                    try { navigator.clipboard.writeText(window.location.href); } catch (e) {}
-                  }}
-                  className="w-6 h-6 rounded-full bg-purple-600 hover:bg-purple-500 text-white flex items-center justify-center text-[10px] font-black shadow cursor-pointer active:scale-90"
-                  title={lang === 'ar' ? 'إضافة أصدقاء للغرفة' : 'Invite Friends'}
-                >
-                  +
-                </button>
-                <div className="w-7 h-7 rounded-full overflow-hidden border border-amber-400 bg-slate-800 shrink-0 relative flex items-center justify-center text-amber-300">
+              {/* Room Name Chip (without + button) */}
+              <div dir={lang === 'ar' ? 'rtl' : 'ltr'} className="flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-black/35 border border-white/15 shrink-0 max-w-[56%]">
+                <div className="w-6 h-6 rounded-full overflow-hidden border border-amber-400 bg-slate-800 shrink-0 relative flex items-center justify-center text-amber-300">
                   <CrownIcon className="w-3.5 h-3.5" />
                   {userProfile?.avatar_url && (
                     <img
                       src={userProfile.avatar_url}
-                      alt="User"
+                      alt="Room"
                       className="absolute inset-0 w-full h-full object-cover"
                       onError={(e) => {
                         (e.currentTarget as HTMLElement).style.display = 'none';
@@ -4660,12 +4651,9 @@ function LudoApp() {
                     />
                   )}
                 </div>
-                <div className="text-right leading-none">
-                  <span className="text-[10px] font-black text-white flex items-center gap-0.5">
-                    <span>{userProfile?.username || 'Ali'}</span>
-                  </span>
-                  <span className="text-[8px] text-slate-300 font-sans block mt-0.5">
-                    {userProfile?.id ? `${String(userProfile.id).slice(0, 7)} ID` : '12842582 ID'}
+                <div className="text-right leading-none min-w-0">
+                  <span className="text-[10px] sm:text-[11px] font-black text-amber-300 truncate block">
+                    {roomTitle}
                   </span>
                 </div>
               </div>
@@ -4874,8 +4862,8 @@ function LudoApp() {
             dir="ltr"
             className="rounded-2xl shadow-lg border-2 border-emerald-800/80 relative shrink-0 z-10 mx-auto"
             style={{
-              width: 'min(99vw, 600px, calc(100dvh - 128px))',
-              height: 'min(99vw, 600px, calc(100dvh - 128px))',
+              width: 'min(99.5vw, 640px, calc(100dvh - 108px))',
+              height: 'min(99.5vw, 640px, calc(100dvh - 108px))',
             }}
           >
             {/* Bottom Layer: Unified 15x15 Board Grid with tight gaps so track squares stay true 1:1 squares */}
@@ -5326,8 +5314,34 @@ function LudoApp() {
                   </button>
                 </div>
 
-                {/* Right Cluster: Mic, Smileys, Quick Chat */}
+                {/* Right Cluster: Game Sound Mute, Mic, Smileys, Quick Chat */}
                 <div className="flex items-center gap-2">
+                  {/* Game Sound Effects Mute Toggle */}
+                  <button
+                    type="button"
+                    onClick={() => setIsMuted((prev) => !prev)}
+                    className={`w-9 h-9 rounded-full border flex items-center justify-center shadow active:scale-95 transition-transform cursor-pointer ${
+                      isMuted
+                        ? 'bg-rose-950/80 border-rose-500 text-rose-300'
+                        : 'bg-black/45 border-amber-400/60 text-amber-300 hover:text-amber-200'
+                    }`}
+                    title={isMuted ? (lang === 'ar' ? 'تشغيل صوت اللعبة' : 'Unmute Game Sound') : (lang === 'ar' ? 'كتم صوت اللعبة' : 'Mute Game Sound')}
+                  >
+                    {isMuted ? (
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                        <line x1="23" y1="9" x2="17" y2="15" />
+                        <line x1="17" y1="9" x2="23" y2="15" />
+                      </svg>
+                    ) : (
+                      <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+                        <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
+                        <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
+                        <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
+                      </svg>
+                    )}
+                  </button>
+
                   {/* Live WebRTC Mic Toggle Button */}
                   <button
                     type="button"
