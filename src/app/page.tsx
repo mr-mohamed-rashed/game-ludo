@@ -278,6 +278,30 @@ function LudoApp() {
   const [winner, setWinner] = useState<PlayerColor | null>(null);
   const [winReward, setWinReward] = useState<number>(0);
 
+  // --- War Mode (وضع الحرب: إمدادات ومفاجآت عشوائية على الطريق) ---
+  const [warMode, setWarMode] = useState<boolean>(false);
+  const [searchingSeatColor, setSearchingSeatColor] = useState<PlayerColor | null>(null);
+  const [supplyDrops, setSupplyDrops] = useState<Array<{ id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' }>>([]);
+  const supplyDropsRef = useRef<Array<{ id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' }>>([]);
+  const guaranteedSixRef = useRef<Record<PlayerColor, boolean>>({ green: false, yellow: false, red: false, blue: false });
+
+  const createRandomSupplyDrop = (
+    existing: Array<{ id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' }>
+  ): { id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' } | null => {
+    const types: Array<'six' | 'bomb' | 'portal'> = ['six', 'bomb', 'portal'];
+    for (let attempt = 0; attempt < 24; attempt++) {
+      const pos = Math.floor(Math.random() * 50) + 1;
+      const pathIdx = (START_INDICES.red + pos) % 52;
+      if (SAFE_CELLS.includes(pathIdx)) continue;
+      const abs = getAbsolutePosition('red', pos);
+      if (!abs) continue;
+      if (existing.some((d) => d.r === abs.r && d.c === abs.c)) continue;
+      const type = types[Math.floor(Math.random() * types.length)];
+      return { id: `drop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, r: abs.r, c: abs.c, type };
+    }
+    return null;
+  };
+
   // --- Voice Mic & Local Device Music Player State (تشغيل أغاني من جهازه) ---
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const musicFileInputRef = useRef<HTMLInputElement | null>(null);
@@ -1610,6 +1634,10 @@ function LudoApp() {
         ? occupiedColors.length >= 2
           ? occupiedColors.slice(0, 2)
           : (['red', 'yellow'] as PlayerColor[])
+        : activePlayers === 3
+        ? occupiedColors.length >= 3
+          ? occupiedColors.slice(0, 3)
+          : (['red', 'green', 'yellow'] as PlayerColor[])
         : allColors;
 
     if (shouldAutoFill) {
@@ -1658,6 +1686,21 @@ function LudoApp() {
     setMatchActive(true);
     setTurn(firstTurnColor);
     setConsecutiveSixes(0);
+
+    // Initialize or clear War Mode supply drops
+    guaranteedSixRef.current = { green: false, yellow: false, red: false, blue: false };
+    if (warMode) {
+      const initialDrops: Array<{ id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' }> = [];
+      for (let i = 0; i < 2; i++) {
+        const d = createRandomSupplyDrop(initialDrops);
+        if (d) initialDrops.push(d);
+      }
+      supplyDropsRef.current = initialDrops;
+      setSupplyDrops(initialDrops);
+    } else {
+      supplyDropsRef.current = [];
+      setSupplyDrops([]);
+    }
     setExtraRolls(0);
     setWinner(null);
     setWinReward(0);
@@ -2203,12 +2246,34 @@ function LudoApp() {
 
     let captureCoords: { r: number; c: number } | null = null;
 
+    let triggeredSupply: { type: 'six' | 'bomb' | 'portal'; r: number; c: number } | null = null;
+    if (warMode && finalPos >= 0 && finalPos <= 50) {
+      const landAbs = getAbsolutePosition(token.color, finalPos);
+      if (landAbs) {
+        const hitDrop = supplyDropsRef.current.find((d) => d.r === landAbs.r && d.c === landAbs.c);
+        if (hitDrop) {
+          triggeredSupply = { type: hitDrop.type, r: hitDrop.r, c: hitDrop.c };
+          const remaining = supplyDropsRef.current.filter((d) => d.id !== hitDrop.id);
+          supplyDropsRef.current = remaining;
+          setSupplyDrops(remaining);
+        }
+      }
+    }
+
     setTokens(prev => {
       const newTokens = prev.map(t => ({ ...t }));
       const targetToken = newTokens.find(t => t.id === token.id);
       if (!targetToken) return prev;
 
-      if (finalPos >= 0 && finalPos <= 50) {
+      if (triggeredSupply) {
+        if (triggeredSupply.type === 'bomb') {
+          targetToken.position = Math.max(0, finalPos - 8);
+        } else if (triggeredSupply.type === 'portal') {
+          targetToken.position = Math.min(50, finalPos + 8);
+        }
+      }
+
+      if (finalPos >= 0 && finalPos <= 50 && !triggeredSupply) {
         const absPos = getAbsolutePosition(targetToken.color, finalPos);
         if (absPos) {
           const pathIndex = (START_INDICES[targetToken.color] + finalPos) % 52;
@@ -2249,6 +2314,45 @@ function LudoApp() {
 
       return newTokens;
     });
+
+    if (triggeredSupply) {
+      if (triggeredSupply.type === 'six') {
+        guaranteedSixRef.current[token.color] = true;
+        playSafeSound();
+        setStatusMessage(
+          lang === 'ar'
+            ? `🎲 إمداد حرب لـ ${getPlayerName(token.color)}! الرمية القادمة مضمونة 6!`
+            : `🎲 War Supply for ${getPlayerName(token.color)}! Next roll is guaranteed 6!`
+        );
+      } else if (triggeredSupply.type === 'bomb') {
+        playGiftSound('boom');
+        setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'capture', key: Date.now() });
+        setTimeout(() => setBoardBurst(null), 580);
+        setStatusMessage(
+          lang === 'ar'
+            ? `💣 بوم! انفجرت قنبلة وأرجعت قطعة ${getPlayerName(token.color)} 8 مربعات!`
+            : `💣 Boom! A bomb knocked ${getPlayerName(token.color)}'s token back 8 spaces!`
+        );
+      } else if (triggeredSupply.type === 'portal') {
+        playSafeSound();
+        setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'finish', key: Date.now() });
+        setTimeout(() => setBoardBurst(null), 580);
+        setStatusMessage(
+          lang === 'ar'
+            ? `🌀 ثقب دودي! تقدمت قطعة ${getPlayerName(token.color)} 8 خطوات للأمام!`
+            : `🌀 Warp Portal! ${getPlayerName(token.color)}'s token jumped 8 steps ahead!`
+        );
+      }
+    }
+
+    if (warMode && !isGameWon && supplyDropsRef.current.length < 3 && Math.random() < 0.45) {
+      const nextDrop = createRandomSupplyDrop(supplyDropsRef.current);
+      if (nextDrop) {
+        const updated = [...supplyDropsRef.current, nextDrop];
+        supplyDropsRef.current = updated;
+        setSupplyDrops(updated);
+      }
+    }
 
     if (ateOpponent && captureCoords) {
       setBoardBurst({ ...(captureCoords as { r: number; c: number }), color: token.color, kind: 'capture', key: Date.now() });
@@ -2518,11 +2622,16 @@ function LudoApp() {
 
     let rolledVal = forcedVal;
     if (rolledVal === undefined) {
-      rolledVal = Math.floor(Math.random() * 6) + 1;
-      if (consecutiveSixes === 0) {
-        if (rolledVal !== 6 && Math.random() < 0.35) rolledVal = 6;
-      } else if (consecutiveSixes > 0 && rolledVal === 6) {
-        if (Math.random() < 0.6) rolledVal = Math.floor(Math.random() * 5) + 1;
+      if (warMode && guaranteedSixRef.current[turn]) {
+        rolledVal = 6;
+        guaranteedSixRef.current[turn] = false;
+      } else {
+        rolledVal = Math.floor(Math.random() * 6) + 1;
+        if (consecutiveSixes === 0) {
+          if (rolledVal !== 6 && Math.random() < 0.35) rolledVal = 6;
+        } else if (consecutiveSixes > 0 && rolledVal === 6) {
+          if (Math.random() < 0.6) rolledVal = Math.floor(Math.random() * 5) + 1;
+        }
       }
       if (!fromRemote && isRealtimeConnected) {
         void roomRealtimeRef.current?.sendEvent({
@@ -3424,7 +3533,35 @@ function LudoApp() {
       />
     ) : null;
 
-    return [...footprintDots, burstElement, ...activeTokenItems];
+    const supplyDropBadges = warMode
+      ? supplyDrops.map((d) => (
+          <div
+            key={d.id}
+            style={{
+              left: `${((d.c + 0.5) / 15) * 100}%`,
+              top: `${((d.r + 0.5) / 15) * 100}%`,
+              width: `${100 / 15}%`,
+              height: `${100 / 15}%`,
+              transform: 'translate(-50%, -50%)',
+            }}
+            className="absolute flex items-center justify-center pointer-events-none z-25"
+          >
+            <div
+              className={`w-[78%] h-[78%] rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shadow-md border animate-pulse ${
+                d.type === 'six'
+                  ? 'bg-amber-400/95 border-amber-200 text-slate-950'
+                  : d.type === 'bomb'
+                  ? 'bg-rose-600/95 border-rose-300 text-white'
+                  : 'bg-cyan-500/95 border-cyan-200 text-slate-950'
+              }`}
+            >
+              {d.type === 'six' ? '6' : d.type === 'bomb' ? '💣' : '🌀'}
+            </div>
+          </div>
+        ))
+      : [];
+
+    return [...footprintDots, ...supplyDropBadges, burstElement, ...activeTokenItems];
   };
 
 
@@ -3943,9 +4080,6 @@ function LudoApp() {
                             }}
                           />
                         )}
-                        <div className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full ${isMutedSeat ? 'bg-rose-600' : 'bg-emerald-600'} flex items-center justify-center shadow z-10 text-white`}>
-                          <MicIcon muted={isMutedSeat} className="w-2 h-2" />
-                        </div>
                         {isModSeat && (
                           <div className="absolute -top-1 -right-1 z-10 text-amber-300">
                             <StarShieldIcon className="w-2.5 h-2.5" />
@@ -4623,6 +4757,15 @@ function LudoApp() {
                 >
                   <TrophyCupIcon className="w-4 h-4" />
                 </button>
+                <button
+                  type="button"
+                  onClick={() => setShowRoomQuestsModal(true)}
+                  className="w-8 h-8 rounded-full bg-black/45 hover:bg-amber-500/20 border border-emerald-400/60 flex flex-col items-center justify-center text-[8px] font-black text-amber-300 shrink-0 leading-none cursor-pointer active:scale-90 transition-transform"
+                  title={lang === 'ar' ? 'مستوى الغرفة والمهام' : 'Room Level & Quests'}
+                >
+                  <StarShieldIcon className="w-2.5 h-2.5 text-amber-300" />
+                  <span>{calculateRoomLevel(roomXp).level}</span>
+                </button>
                 <div
                   className={`px-2 py-0.5 rounded-full border text-[9px] font-black flex items-center gap-1 ${
                     isRealtimeConnected
@@ -4656,105 +4799,6 @@ function LudoApp() {
                     {roomTitle}
                   </span>
                 </div>
-              </div>
-            </div>
-
-            {/* Row 2: Full-Width Mic / Spectator Seats Bar */}
-            <div
-              dir="ltr"
-              ref={micSeatsScrollRef}
-              onMouseDown={handleMicMouseDown}
-              onMouseLeave={handleMicMouseLeaveOrUp}
-              onMouseUp={handleMicMouseLeaveOrUp}
-              onMouseMove={handleMicMouseMove}
-              style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
-              className="w-full flex items-center justify-between gap-1.5 overflow-x-auto overflow-y-hidden select-none cursor-grab active:cursor-grabbing py-0.5 px-1 no-scrollbar [&::-webkit-scrollbar]:hidden"
-            >
-              {/* Level / Room Rank & Quests Badge (clickable) */}
-              <button
-                type="button"
-                onClick={() => setShowRoomQuestsModal(true)}
-                className="w-8 h-8 rounded-full bg-black/45 hover:bg-amber-500/20 border border-emerald-400/60 flex flex-col items-center justify-center text-[9px] font-black text-amber-300 shrink-0 leading-none cursor-pointer active:scale-90 transition-transform"
-                title={lang === 'ar' ? 'مستوى الغرفة والمهام' : 'Room Level & Quests'}
-              >
-                <StarShieldIcon className="w-3 h-3 text-amber-300" />
-                <span>{calculateRoomLevel(roomXp).level}</span>
-              </button>
-
-              {/* 6 Interactive Switchable Voice Mic Seats */}
-              {voiceMicSlots.map((slot, slotIdx) => {
-                if (!slot) {
-                  return (
-                    <button
-                      key={`mic-slot-${slotIdx}`}
-                      type="button"
-                      onClick={() => handleTakeVoiceSeat(slotIdx)}
-                      className="w-8 h-8 rounded-full bg-black/30 border border-white/25 hover:border-amber-400 hover:bg-amber-400/20 flex items-center justify-center text-xs text-slate-200 transition-transform shrink-0 cursor-pointer active:scale-90"
-                      title={lang === 'ar' ? `اصعد على المايك رقم ${slotIdx + 1}` : `Sit on mic seat #${slotIdx + 1}`}
-                    >
-                      +
-                    </button>
-                  );
-                }
-
-                const isMySeat = slot.id === (userProfile?.id || '12842582');
-                const isSlotMuted = isMySeat ? isMicMuted : mutedUserIds.includes(slot.id);
-                const isSlotMod = moderatorIds.includes(slot.id) || slot.isDeputy;
-
-                return (
-                  <div
-                    key={`mic-slot-${slotIdx}`}
-                    onClick={() => {
-                      if (isMySeat) {
-                        void togglePlayerMicMute();
-                      } else {
-                        handleUserClick({
-                          id: slot.id,
-                          name: slot.name,
-                          avatar: slot.avatar,
-                          isSpectator: true,
-                          isBot: false,
-                          isHost: slot.isHost,
-                          isDeputy: slot.isDeputy,
-                        });
-                      }
-                    }}
-                    className={`relative w-8 h-8 rounded-full border-2 ${isMySeat ? 'border-emerald-400 ring-2 ring-emerald-400/40' : slot.isHost ? 'border-amber-400 ring-2 ring-amber-400/40' : 'border-amber-300'} p-0.5 shrink-0 bg-slate-900 cursor-pointer hover:scale-105 transition-transform`}
-                    title={isMySeat ? (lang === 'ar' ? 'مقعدك (اضغط لكتم/تشغيل المايك)' : 'Your seat (click to mute/unmute)') : `${slot.name}`}
-                  >
-                    <img src={slot.avatar} alt={slot.name} className="w-full h-full object-cover rounded-full" />
-                    <div className={`absolute -bottom-0.5 -right-0.5 w-3.5 h-3.5 rounded-full ${isSlotMuted ? 'bg-rose-600' : 'bg-emerald-600'} border border-white flex items-center justify-center text-white`}>
-                      <MicIcon muted={isSlotMuted} className="w-2 h-2" />
-                    </div>
-                    {isMySeat && (
-                      <button
-                        type="button"
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          handleLeaveVoiceSeat();
-                        }}
-                        className="absolute -top-1 -left-1 w-3.5 h-3.5 rounded-full bg-slate-950 border border-white/50 text-[7px] text-white flex items-center justify-center cursor-pointer hover:bg-rose-600"
-                        title={lang === 'ar' ? 'انزل من المايك' : 'Leave mic seat'}
-                      >
-                        ✕
-                      </button>
-                    )}
-                    {slot.isHost ? (
-                      <div className="absolute -top-1.5 -right-1 z-10 text-amber-300 drop-shadow">
-                        <CrownIcon className="w-3 h-3" />
-                      </div>
-                    ) : isSlotMod ? (
-                      <div className="absolute -top-1 -right-1 z-10 text-amber-300">
-                        <StarShieldIcon className="w-2.5 h-2.5" />
-                      </div>
-                    ) : null}
-                  </div>
-                );
-              })}
-
-              {/* Locked VIP Seat */}
-              <div className="w-8 h-8 rounded-full bg-black/30 border border-white/15 flex items-center justify-center text-slate-400 shrink-0">
-                <LockClosedIcon className="w-3.5 h-3.5" />
               </div>
             </div>
 
@@ -4862,8 +4906,8 @@ function LudoApp() {
             dir="ltr"
             className="rounded-2xl shadow-lg border-2 border-emerald-800/80 relative shrink-0 z-10 mx-auto"
             style={{
-              width: 'min(99.5vw, 640px, calc(100dvh - 108px))',
-              height: 'min(99.5vw, 640px, calc(100dvh - 108px))',
+              width: 'min(99.5vw, 660px, calc(100dvh - 96px))',
+              height: 'min(99.5vw, 660px, calc(100dvh - 96px))',
             }}
           >
             {/* Bottom Layer: Unified 15x15 Board Grid with tight gaps so track squares stay true 1:1 squares */}
@@ -4907,8 +4951,8 @@ function LudoApp() {
                     </div>
                     <p className="text-[9px] text-emerald-300 font-bold">
                       {canAccessSettings
-                        ? (lang === 'ar' ? 'أنت صاحب الغرفة — أنشئ شكل الملعب وأدر المقاعد' : 'Room Owner — configure board & manage seats')
-                        : (lang === 'ar' ? 'الغرفة مفتوحة — اختر مكانك للعب أو تابع على المايك' : 'Room open — pick a seat to play or spectate')}
+                        ? (lang === 'ar' ? 'أنت صاحب الغرفة — اختر المود والمقاعد وابدأ' : 'Room Owner — pick mode, seats & start')
+                        : (lang === 'ar' ? 'الغرفة مفتوحة — اختر مقعدك بلونك للعب' : 'Room open — pick your color seat to play')}
                     </p>
                   </div>
                   <div className="flex items-center gap-1.5 shrink-0">
@@ -4961,61 +5005,111 @@ function LudoApp() {
                   </div>
                 </div>
 
-                {/* 2. Quick Match Rules (Players, Pieces, Win Rule) */}
-                <div className="grid grid-cols-3 gap-1.5 text-[9px] sm:text-[10px] shrink-0">
-                  <div className="bg-slate-900/75 border border-slate-800 rounded-xl p-1 flex gap-1">
-                    {([2, 4] as const).map((cnt) => (
-                      <button
-                        key={cnt}
-                        type="button"
-                        disabled={!canAccessSettings}
-                        onClick={() => {
-                          setPlayerCount(cnt);
-                          broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
-                        }}
-                        className={`flex-1 py-1 rounded-lg font-black transition-all ${
-                          playerCount === cnt ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                        } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                      >
-                        {cnt} {lang === 'ar' ? 'لاعب' : 'P'}
-                      </button>
-                    ))}
+                {/* 2. Mode Tabs (Classic All / Fast 1st / War Mode) + Players & Pieces */}
+                <div className="space-y-1.5 shrink-0">
+                  <div className="grid grid-cols-3 gap-1.5 bg-slate-900/80 border border-slate-800 rounded-xl p-1 text-[10px] font-black">
+                    <button
+                      type="button"
+                      disabled={!canAccessSettings}
+                      onClick={() => {
+                        setWinRule('all');
+                        setWarMode(false);
+                        broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
+                      }}
+                      className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all ${
+                        !warMode && winRule === 'all'
+                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.45)]'
+                          : 'text-slate-400 hover:text-white'
+                      } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
+                    >
+                      <span>🏆</span>
+                      <span>{lang === 'ar' ? 'الكل' : 'Classic'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={!canAccessSettings}
+                      onClick={() => {
+                        setWinRule('first');
+                        setWarMode(false);
+                        broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'first');
+                      }}
+                      className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all ${
+                        !warMode && winRule === 'first'
+                          ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-[0_0_12px_rgba(251,191,36,0.45)]'
+                          : 'text-slate-400 hover:text-white'
+                      } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
+                    >
+                      <span>⚡</span>
+                      <span>{lang === 'ar' ? 'سريع' : 'Fast'}</span>
+                    </button>
+
+                    <button
+                      type="button"
+                      disabled={!canAccessSettings}
+                      onClick={() => {
+                        setWinRule('all');
+                        setWarMode(true);
+                        broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
+                      }}
+                      className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all ${
+                        warMode
+                          ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-[0_0_12px_rgba(244,63,94,0.5)]'
+                          : 'text-slate-400 hover:text-white'
+                      } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
+                    >
+                      <span>⚔️</span>
+                      <span>{lang === 'ar' ? 'حرب' : 'War'}</span>
+                    </button>
                   </div>
-                  <div className="bg-slate-900/75 border border-slate-800 rounded-xl p-1 flex gap-1">
-                    {([2, 4] as const).map((pc) => (
-                      <button
-                        key={pc}
-                        type="button"
-                        disabled={!canAccessSettings}
-                        onClick={() => {
-                          setPieceCount(pc);
-                          broadcastRoomConfig(selectedBoardSkin, playerCount, pc, winRule);
-                        }}
-                        className={`flex-1 py-1 rounded-lg font-black transition-all ${
-                          pieceCount === pc ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                        } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                      >
-                        {pc}♟️
-                      </button>
-                    ))}
-                  </div>
-                  <div className="bg-slate-900/75 border border-slate-800 rounded-xl p-1 flex gap-1">
-                    {(['first', 'all'] as const).map((rule) => (
-                      <button
-                        key={rule}
-                        type="button"
-                        disabled={!canAccessSettings}
-                        onClick={() => {
-                          setWinRule(rule);
-                          broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, rule);
-                        }}
-                        className={`flex-1 py-1 rounded-lg font-black transition-all ${
-                          winRule === rule ? 'bg-emerald-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                        } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                      >
-                        {rule === 'first' ? (lang === 'ar' ? 'أول' : '1st') : (lang === 'ar' ? 'الكل' : 'All')}
-                      </button>
-                    ))}
+
+                  {warMode && (
+                    <div className="flex items-center justify-around bg-rose-950/40 border border-rose-500/35 rounded-lg py-1 px-2 text-[9px] font-black text-rose-200">
+                      <span>🎲 {lang === 'ar' ? 'ضمان 6' : 'Guaranteed 6'}</span>
+                      <span>•</span>
+                      <span>💣 {lang === 'ar' ? 'ترجّع 8' : '-8 Back'}</span>
+                      <span>•</span>
+                      <span>🌀 {lang === 'ar' ? 'تنقل +8' : '+8 Warp'}</span>
+                    </div>
+                  )}
+
+                  <div className="grid grid-cols-2 gap-1.5 text-[9px] sm:text-[10px]">
+                    <div className="bg-slate-900/75 border border-slate-800 rounded-xl p-1 flex gap-1">
+                      {([2, 3, 4] as const).map((cnt) => (
+                        <button
+                          key={cnt}
+                          type="button"
+                          disabled={!canAccessSettings}
+                          onClick={() => {
+                            setPlayerCount(cnt);
+                            broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
+                          }}
+                          className={`flex-1 py-1 rounded-lg font-black transition-all ${
+                            playerCount === cnt ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                          } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
+                        >
+                          {cnt} {lang === 'ar' ? 'لاعب' : 'P'}
+                        </button>
+                      ))}
+                    </div>
+                    <div className="bg-slate-900/75 border border-slate-800 rounded-xl p-1 flex gap-1">
+                      {([2, 4] as const).map((pc) => (
+                        <button
+                          key={pc}
+                          type="button"
+                          disabled={!canAccessSettings}
+                          onClick={() => {
+                            setPieceCount(pc);
+                            broadcastRoomConfig(selectedBoardSkin, playerCount, pc, winRule);
+                          }}
+                          className={`flex-1 py-1 rounded-lg font-black transition-all ${
+                            pieceCount === pc ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
+                          } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
+                        >
+                          {pc}♟️
+                        </button>
+                      ))}
+                    </div>
                   </div>
                 </div>
 
@@ -5039,14 +5133,21 @@ function LudoApp() {
                   <div className="grid grid-cols-2 gap-1.5">
                     {(
                       [
-                        { color: 'red' as PlayerColor, labelAr: 'الأحمر (تحت شمال)', labelEn: 'Red (Bottom-Left)', cls: 'border-rose-500/50 bg-rose-950/35', dot: 'bg-rose-500' },
-                        { color: 'yellow' as PlayerColor, labelAr: 'الأصفر (فوق يمين)', labelEn: 'Yellow (Top-Right)', cls: 'border-amber-400/50 bg-amber-950/35', dot: 'bg-amber-400' },
-                        { color: 'green' as PlayerColor, labelAr: 'الأخضر (فوق شمال)', labelEn: 'Green (Top-Left)', cls: 'border-emerald-500/50 bg-emerald-950/35', dot: 'bg-emerald-500' },
-                        { color: 'blue' as PlayerColor, labelAr: 'الأزرق (تحت يمين)', labelEn: 'Blue (Bottom-Right)', cls: 'border-blue-500/50 bg-blue-950/35', dot: 'bg-blue-500' },
+                        { color: 'red' as PlayerColor, labelAr: 'الأحمر', labelEn: 'Red', cls: 'border-rose-500/50 bg-rose-950/35', dot: 'bg-rose-500' },
+                        { color: 'yellow' as PlayerColor, labelAr: 'الأصفر', labelEn: 'Yellow', cls: 'border-amber-400/50 bg-amber-950/35', dot: 'bg-amber-400' },
+                        { color: 'green' as PlayerColor, labelAr: 'الأخضر', labelEn: 'Green', cls: 'border-emerald-500/50 bg-emerald-950/35', dot: 'bg-emerald-500' },
+                        { color: 'blue' as PlayerColor, labelAr: 'الأزرق', labelEn: 'Blue', cls: 'border-blue-500/50 bg-blue-950/35', dot: 'bg-blue-500' },
                       ] as const
-                    ).map((slot) => {
+                    )
+                      .filter((slot) => {
+                        if (playerCount === 2) return slot.color === 'red' || slot.color === 'yellow';
+                        if (playerCount === 3) return slot.color !== 'blue';
+                        return true;
+                      })
+                      .map((slot) => {
                       const occupant = tableSeats[slot.color];
                       const isMine = occupant?.id === (userProfile?.id || '12842582');
+                      const isSearchingThis = searchingSeatColor === slot.color;
                       return (
                         <div
                           key={slot.color}
@@ -5090,6 +5191,34 @@ function LudoApp() {
                                 >
                                   {lang === 'ar' ? 'انضم' : 'Join'}
                                 </button>
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (isSearchingThis) {
+                                      setSearchingSeatColor(null);
+                                      return;
+                                    }
+                                    setSearchingSeatColor(slot.color);
+                                    const openPeer = liveLobbyRooms.find((r) => r.id !== roomId && (r.currentPlayers || 0) > 0);
+                                    setStatusMessage(
+                                      openPeer
+                                        ? (lang === 'ar'
+                                            ? `🔍 تم العثور على لاعبين متاحين في السيرفر (${openPeer.name}) — بانتظار انضمام لاعب لمقعد ${slot.labelAr}...`
+                                            : `🔍 Found active players on server (${openPeer.name}) — waiting for player to join ${slot.labelEn}...`)
+                                        : (lang === 'ar'
+                                            ? `🔍 جاري البحث في السيرفر عن لاعب لمقعد ${slot.labelAr}...`
+                                            : `🔍 Searching server for a player for ${slot.labelEn}...`)
+                                    );
+                                  }}
+                                  className={`px-1.5 py-1 rounded-lg border font-black text-[9px] cursor-pointer transition-all ${
+                                    isSearchingThis
+                                      ? 'bg-sky-500/30 border-sky-400 text-sky-200 animate-pulse'
+                                      : 'bg-slate-800 hover:bg-slate-700 text-sky-300 border-white/15'
+                                  }`}
+                                  title={lang === 'ar' ? 'بحث عن لاعب من السيرفر' : 'Search server for player'}
+                                >
+                                  {isSearchingThis ? '⏳' : '🔍'}
+                                </button>
                                 {canAccessSettings && (
                                   <button
                                     type="button"
@@ -5132,20 +5261,49 @@ function LudoApp() {
                   </div>
                 </div>
 
-                {/* 4. Launch Match / Waiting Footer */}
-                <div className="shrink-0 pt-0.5">
+                {/* 4. Launch Match & Share Invite Footer */}
+                <div className="shrink-0 pt-0.5 flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={async () => {
+                      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}&winRule=${winRule}`;
+                      const shareText = lang === 'ar'
+                        ? `تعالى العب معايا لودو في غرفة "${roomTitle}"!`
+                        : `Join my Ludo match in "${roomTitle}"!`;
+                      try {
+                        if (navigator.share) {
+                          await navigator.share({ title: roomTitle, text: shareText, url: shareUrl });
+                          return;
+                        }
+                      } catch {}
+                      try {
+                        await navigator.clipboard.writeText(shareUrl);
+                        setStatusMessage(
+                          lang === 'ar'
+                            ? '📤 تم نسخ رابط الغرفة! ابعته لصديقك ليدخل معاك فورًا.'
+                            : '📤 Room invite link copied! Send it to your friend to join.'
+                        );
+                      } catch {}
+                    }}
+                    className="py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg cursor-pointer active:scale-95 flex items-center justify-center gap-1 shrink-0 border border-sky-300/40"
+                    title={lang === 'ar' ? 'مشاركة رابط الغرفة مع صديق' : 'Share room invite with a friend'}
+                  >
+                    <span>📤</span>
+                    <span>{lang === 'ar' ? 'دعوة صديق' : 'Share'}</span>
+                  </button>
+
                   {canAccessSettings ? (
                     <button
                       type="button"
                       onClick={() => startMatchFromRoom(true)}
-                      className="w-full py-2 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg cursor-pointer active:scale-98 flex items-center justify-center gap-1.5"
+                      className="flex-1 py-2 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg cursor-pointer active:scale-98 flex items-center justify-center gap-1.5"
                     >
                       <span>🚀</span>
-                      <span>{lang === 'ar' ? 'إنشاء وبدء الجيم الآن' : 'Create & Start Match Now'}</span>
+                      <span>{lang === 'ar' ? 'ابدأ الجيم الآن' : 'Start Match Now'}</span>
                     </button>
                   ) : (
-                    <div className="w-full py-2 px-3 rounded-xl bg-slate-900/90 border border-amber-400/30 text-amber-200 text-[10px] font-bold text-center">
-                      ⏳ {lang === 'ar' ? 'بانتظار صاحب الغرفة لبدء الجيم — اختر مقعدك فوق للمشاركة!' : 'Waiting for Host to start — pick your seat above!'}
+                    <div className="flex-1 py-2 px-3 rounded-xl bg-slate-900/90 border border-amber-400/30 text-amber-200 text-[10px] font-bold text-center">
+                      ⏳ {lang === 'ar' ? 'بانتظار صاحب الغرفة لبدء الجيم' : 'Waiting for Host to start'}
                     </div>
                   )}
                 </div>
@@ -5345,27 +5503,6 @@ function LudoApp() {
                         <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                         <path d="M19.07 4.93a10 10 0 0 1 0 14.14" />
                       </svg>
-                    )}
-                  </button>
-
-                  {/* Live WebRTC Mic Toggle Button */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      void togglePlayerMicMute();
-                    }}
-                    className={`w-9 h-9 rounded-full border flex items-center justify-center shadow active:scale-95 transition-transform cursor-pointer relative ${
-                      isMicMuted
-                        ? 'bg-rose-950/80 border-rose-500 text-rose-300'
-                        : 'bg-black/45 border-emerald-400/70 text-emerald-300'
-                    }`}
-                    title={isMicMuted ? 'تفعيل المايكروفون المباشر' : 'كتم المايكروفون'}
-                  >
-                    <MicIcon muted={isMicMuted} className="w-4 h-4" />
-                    {voiceStatus.micActive && voiceStatus.peerCount > 0 && (
-                      <span className="absolute -top-1 -right-1 w-3.5 h-3.5 rounded-full bg-emerald-500 text-[8px] font-black text-slate-950 flex items-center justify-center">
-                        {voiceStatus.peerCount}
-                      </span>
                     )}
                   </button>
 
