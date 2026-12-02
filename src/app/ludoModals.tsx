@@ -21,6 +21,7 @@ import { calculateRoomLevel } from './ludoRealtime';
 
 export function GiftPickerModal({
   lang,
+  mySeatColor,
   selectedGiftTarget,
   setSelectedGiftTarget,
   giftCategoryTab,
@@ -31,6 +32,7 @@ export function GiftPickerModal({
   handleSendGift,
 }: {
   lang: string;
+  mySeatColor: PlayerColor | null;
   selectedGiftTarget: PlayerColor | null;
   setSelectedGiftTarget: (c: PlayerColor | null) => void;
   giftCategoryTab: 'prank' | 'friendly';
@@ -41,6 +43,16 @@ export function GiftPickerModal({
   handleSendGift: (gift: GiftItem, target: PlayerColor) => void;
 }) {
   if (!selectedGiftTarget) return null;
+
+  const myColor = mySeatColor || 'red';
+  const opponentColors = (['green', 'yellow', 'blue', 'red'] as PlayerColor[]).filter(
+    (c) => c !== myColor && playerConfig[c] !== 'none'
+  );
+  if (opponentColors.length === 0) return null;
+
+  const effectiveTarget = opponentColors.includes(selectedGiftTarget)
+    ? selectedGiftTarget
+    : opponentColors[0];
 
   return (
     <div
@@ -56,11 +68,11 @@ export function GiftPickerModal({
             <PeaceWarIcon className="w-5 h-5" />
             <div>
               <h3 className="text-sm font-black text-amber-400">
-                {lang === 'ar' ? 'السلام والحرب (الهدايا والمقالب)' : 'Peace & War (Gifts & Pranks)'}
+                {lang === 'ar' ? 'الهدايا والمقالب' : 'Gifts & Pranks'}
               </h3>
               <p className="text-[10px] text-slate-400">
                 {lang === 'ar' ? 'إرسال إلى: ' : 'Send to: '}
-                <span className="text-amber-300 font-bold">{getPlayerName(selectedGiftTarget)}</span>
+                <span className="text-amber-300 font-bold">{getPlayerName(effectiveTarget)}</span>
               </p>
             </div>
           </div>
@@ -81,23 +93,21 @@ export function GiftPickerModal({
         </div>
 
         <div className="flex items-center gap-1.5">
-          {(['green', 'yellow', 'red'] as PlayerColor[])
-            .filter((c) => playerConfig[c] !== 'none')
-            .map((c) => (
-              <button
-                key={`target-${c}`}
-                type="button"
-                onClick={() => setSelectedGiftTarget(c)}
-                className={`flex-1 py-1 px-2 rounded-xl text-[10px] font-black border transition-colors cursor-pointer truncate ${
-                  selectedGiftTarget === c
-                    ? 'bg-amber-500/25 border-amber-400 text-amber-300'
-                    : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-white'
-                }`}
-              >
-                {c === 'green' ? '🟢 ' : c === 'yellow' ? '🟡 ' : '🔴 '}
-                {getPlayerName(c)}
-              </button>
-            ))}
+          {opponentColors.map((c) => (
+            <button
+              key={`target-${c}`}
+              type="button"
+              onClick={() => setSelectedGiftTarget(c)}
+              className={`flex-1 py-1 px-2 rounded-xl text-[10px] font-black border transition-colors cursor-pointer truncate ${
+                effectiveTarget === c
+                  ? 'bg-amber-500/25 border-amber-400 text-amber-300'
+                  : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-white'
+              }`}
+            >
+              {c === 'green' ? '🟢 ' : c === 'yellow' ? '🟡 ' : c === 'blue' ? '🔵 ' : '🔴 '}
+              {getPlayerName(c)}
+            </button>
+          ))}
         </div>
 
         <div className="grid grid-cols-2 gap-2 p-1 bg-slate-900/80 rounded-xl border border-slate-800 text-xs font-bold">
@@ -134,7 +144,7 @@ export function GiftPickerModal({
               <button
                 key={gift.id}
                 type="button"
-                onClick={() => handleSendGift(gift, selectedGiftTarget)}
+                onClick={() => handleSendGift(gift, effectiveTarget)}
                 className={`flex flex-col items-center justify-between p-2.5 rounded-2xl border text-center transition-all cursor-pointer ${
                   canAfford
                     ? 'bg-slate-900/60 hover:bg-slate-800/80 border-slate-700/60 hover:border-amber-400/80 hover:scale-[1.03] shadow-md active:scale-95'

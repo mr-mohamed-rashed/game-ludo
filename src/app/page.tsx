@@ -3962,7 +3962,7 @@ function LudoApp() {
                           setSelectedGiftTarget(baseColor);
                         }}
                         className="px-1.5 py-0.5 rounded-full bg-black/45 hover:bg-black/70 border border-amber-300/60 shadow active:scale-90 transition-transform cursor-pointer shrink-0 flex items-center justify-center"
-                        title={lang === 'ar' ? 'سلام وحرب (هدايا ومقالب)' : 'Peace & War Gifts'}
+                        title={lang === 'ar' ? 'الهدايا والمقالب' : 'Gifts & Pranks'}
                       >
                         <PeaceWarIcon className="w-3.5 h-3.5" />
                       </button>
@@ -5286,9 +5286,15 @@ function LudoApp() {
                   {/* Peace & War Trigger */}
                   <button
                     type="button"
-                    onClick={() => setSelectedGiftTarget('red')}
+                    onClick={() => {
+                      const myCol = mySeatColor || 'red';
+                      const firstOpponent = (['green', 'yellow', 'blue', 'red'] as PlayerColor[]).find(
+                        (c) => c !== myCol && playerConfig[c] !== 'none'
+                      );
+                      if (firstOpponent) setSelectedGiftTarget(firstOpponent);
+                    }}
                     className="h-9 px-2.5 rounded-full bg-gradient-to-br from-amber-400 to-amber-600 text-slate-950 flex items-center justify-center shadow hover:scale-105 active:scale-95 transition-transform cursor-pointer border border-amber-300"
-                    title={lang === 'ar' ? 'السلام والحرب (هدايا ومقالب)' : 'Peace & War'}
+                    title={lang === 'ar' ? 'الهدايا والمقالب' : 'Gifts & Pranks'}
                   >
                     <PeaceWarIcon className="w-4 h-4" />
                   </button>
@@ -5399,6 +5405,7 @@ function LudoApp() {
 
       <GiftPickerModal
         lang={lang}
+        mySeatColor={mySeatColor}
         selectedGiftTarget={selectedGiftTarget}
         setSelectedGiftTarget={setSelectedGiftTarget}
         giftCategoryTab={giftCategoryTab}
