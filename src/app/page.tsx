@@ -3684,7 +3684,7 @@ function LudoApp() {
                   {itemVis.icon}
                 </div>
               ) : d.type === 'bomb' ? (
-                <div className="flex items-center justify-center text-sm sm:text-base leading-none drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)] animate-pulse">
+                <div className="flex items-center justify-center text-lg sm:text-xl leading-none drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)] animate-pulse">
                   {itemVis.icon}
                 </div>
               ) : (
@@ -3711,7 +3711,7 @@ function LudoApp() {
         }}
         className="absolute flex items-center justify-center pointer-events-none z-50 transition-[left,top] duration-100 ease-linear"
       >
-        <div className="flex items-center justify-center text-sm sm:text-base leading-none drop-shadow-[0_0_8px_rgba(244,63,94,0.9)] animate-bounce">
+        <div className="flex items-center justify-center text-lg sm:text-xl leading-none drop-shadow-[0_0_8px_rgba(244,63,94,0.9)] animate-bounce">
           {movingBomb.icon}
         </div>
       </div>
