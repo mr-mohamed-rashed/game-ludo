@@ -281,14 +281,15 @@ function LudoApp() {
   // --- War Mode (وضع الحرب: إمدادات ومفاجآت عشوائية على الطريق) ---
   const [warMode, setWarMode] = useState<boolean>(false);
   const [searchingSeatColor, setSearchingSeatColor] = useState<PlayerColor | null>(null);
-  const [supplyDrops, setSupplyDrops] = useState<Array<{ id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' }>>([]);
-  const supplyDropsRef = useRef<Array<{ id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' }>>([]);
-  const guaranteedSixRef = useRef<Record<PlayerColor, boolean>>({ green: false, yellow: false, red: false, blue: false });
+  const [supplyDrops, setSupplyDrops] = useState<Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }>>([]);
+  const supplyDropsRef = useRef<Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }>>([]);
+  const [savedSixCounts, setSavedSixCounts] = useState<Record<PlayerColor, number>>({ green: 0, yellow: 0, red: 0, blue: 0 });
+  const savedSixCountsRef = useRef<Record<PlayerColor, number>>({ green: 0, yellow: 0, red: 0, blue: 0 });
 
   const createRandomSupplyDrop = (
-    existing: Array<{ id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' }>
-  ): { id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' } | null => {
-    const types: Array<'six' | 'bomb' | 'portal'> = ['six', 'bomb', 'portal'];
+    existing: Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }>
+  ): { id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' } | null => {
+    const types: Array<'six' | 'mine' | 'portal' | 'bomb'> = ['six', 'mine', 'portal', 'bomb'];
     for (let attempt = 0; attempt < 24; attempt++) {
       const pos = Math.floor(Math.random() * 50) + 1;
       const pathIdx = (START_INDICES.red + pos) % 52;
@@ -1688,10 +1689,12 @@ function LudoApp() {
     setConsecutiveSixes(0);
 
     // Initialize or clear War Mode supply drops
-    guaranteedSixRef.current = { green: false, yellow: false, red: false, blue: false };
+    const zeroSix = { green: 0, yellow: 0, red: 0, blue: 0 };
+    savedSixCountsRef.current = zeroSix;
+    setSavedSixCounts(zeroSix);
     if (warMode) {
-      const initialDrops: Array<{ id: string; r: number; c: number; type: 'six' | 'bomb' | 'portal' }> = [];
-      for (let i = 0; i < 2; i++) {
+      const initialDrops: Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }> = [];
+      for (let i = 0; i < 3; i++) {
         const d = createRandomSupplyDrop(initialDrops);
         if (d) initialDrops.push(d);
       }
@@ -2246,7 +2249,8 @@ function LudoApp() {
 
     let captureCoords: { r: number; c: number } | null = null;
 
-    let triggeredSupply: { type: 'six' | 'bomb' | 'portal'; r: number; c: number } | null = null;
+    let triggeredSupply: { type: 'six' | 'mine' | 'portal' | 'bomb'; r: number; c: number } | null = null;
+    let bombHitsCount = 0;
     if (warMode && finalPos >= 0 && finalPos <= 50) {
       const landAbs = getAbsolutePosition(token.color, finalPos);
       if (landAbs) {
@@ -2266,10 +2270,28 @@ function LudoApp() {
       if (!targetToken) return prev;
 
       if (triggeredSupply) {
-        if (triggeredSupply.type === 'bomb') {
-          targetToken.position = Math.max(0, finalPos - 8);
+        if (triggeredSupply.type === 'mine') {
+          targetToken.position = Math.max(0, finalPos - 1);
         } else if (triggeredSupply.type === 'portal') {
           targetToken.position = Math.min(50, finalPos + 8);
+        } else if (triggeredSupply.type === 'bomb') {
+          // Bomb shoots 8 steps forward along the player's track and sends any enemy in its path back home
+          const blastCells: Array<{ r: number; c: number }> = [];
+          for (let step = 1; step <= 8; step++) {
+            const checkPos = finalPos + step;
+            if (checkPos > 50) break;
+            const bAbs = getAbsolutePosition(targetToken.color, checkPos);
+            if (bAbs) blastCells.push(bAbs);
+          }
+          newTokens.forEach((t) => {
+            if (t.color !== targetToken.color && t.position >= 0 && t.position <= 50) {
+              const tPos = getAbsolutePosition(t.color, t.position);
+              if (tPos && blastCells.some((bc) => bc.r === tPos.r && bc.c === tPos.c)) {
+                t.position = -1;
+                bombHitsCount += 1;
+              }
+            }
+          });
         }
       }
 
@@ -2317,12 +2339,26 @@ function LudoApp() {
 
     if (triggeredSupply) {
       if (triggeredSupply.type === 'six') {
-        guaranteedSixRef.current[token.color] = true;
+        const nextCounts = {
+          ...savedSixCountsRef.current,
+          [token.color]: (savedSixCountsRef.current[token.color] || 0) + 1,
+        };
+        savedSixCountsRef.current = nextCounts;
+        setSavedSixCounts(nextCounts);
         playSafeSound();
         setStatusMessage(
           lang === 'ar'
-            ? `🎲 إمداد حرب لـ ${getPlayerName(token.color)}! الرمية القادمة مضمونة 6!`
-            : `🎲 War Supply for ${getPlayerName(token.color)}! Next roll is guaranteed 6!`
+            ? `🎲 حصل ${getPlayerName(token.color)} على نرد 6! اضغط عليه عند رميك للحصول على 6.`
+            : `🎲 ${getPlayerName(token.color)} picked up a 6-Dice power-up! Tap it to roll 6.`
+        );
+      } else if (triggeredSupply.type === 'mine') {
+        playFailSound();
+        setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'capture', key: Date.now() });
+        setTimeout(() => setBoardBurst(null), 580);
+        setStatusMessage(
+          lang === 'ar'
+            ? `💥 لغم! تراجعت قطعة ${getPlayerName(token.color)} خطوة للخلف!`
+            : `💥 Landmine! ${getPlayerName(token.color)}'s token stepped back 1 space!`
         );
       } else if (triggeredSupply.type === 'bomb') {
         playGiftSound('boom');
@@ -2330,8 +2366,12 @@ function LudoApp() {
         setTimeout(() => setBoardBurst(null), 580);
         setStatusMessage(
           lang === 'ar'
-            ? `💣 بوم! انفجرت قنبلة وأرجعت قطعة ${getPlayerName(token.color)} 8 مربعات!`
-            : `💣 Boom! A bomb knocked ${getPlayerName(token.color)}'s token back 8 spaces!`
+            ? bombHitsCount > 0
+              ? `💣 قنبلة! انطلقت 8 خطوات للأمام وأرجعت ${bombHitsCount} من قطع الخصم للبيت!`
+              : `💣 انطلقت القنبلة 8 خطوات للأمام ولم تصادف خصماً!`
+            : bombHitsCount > 0
+            ? `💣 Bomb blasted 8 steps ahead and sent ${bombHitsCount} enemy token(s) home!`
+            : `💣 Bomb blasted 8 steps ahead!`
         );
       } else if (triggeredSupply.type === 'portal') {
         playSafeSound();
@@ -2339,13 +2379,13 @@ function LudoApp() {
         setTimeout(() => setBoardBurst(null), 580);
         setStatusMessage(
           lang === 'ar'
-            ? `🌀 ثقب دودي! تقدمت قطعة ${getPlayerName(token.color)} 8 خطوات للأمام!`
-            : `🌀 Warp Portal! ${getPlayerName(token.color)}'s token jumped 8 steps ahead!`
+            ? `🪜 سلم! تقدمت قطعة ${getPlayerName(token.color)} 8 خطوات للأمام!`
+            : `🪜 Ladder! ${getPlayerName(token.color)}'s token climbed 8 steps ahead!`
         );
       }
     }
 
-    if (warMode && !isGameWon && supplyDropsRef.current.length < 3 && Math.random() < 0.45) {
+    if (warMode && !isGameWon && supplyDropsRef.current.length < 4 && Math.random() < 0.5) {
       const nextDrop = createRandomSupplyDrop(supplyDropsRef.current);
       if (nextDrop) {
         const updated = [...supplyDropsRef.current, nextDrop];
@@ -2622,9 +2662,14 @@ function LudoApp() {
 
     let rolledVal = forcedVal;
     if (rolledVal === undefined) {
-      if (warMode && guaranteedSixRef.current[turn]) {
+      if (warMode && playerConfig[turn] === 'bot' && (savedSixCountsRef.current[turn] || 0) > 0) {
         rolledVal = 6;
-        guaranteedSixRef.current[turn] = false;
+        const nextCounts = {
+          ...savedSixCountsRef.current,
+          [turn]: Math.max(0, (savedSixCountsRef.current[turn] || 1) - 1),
+        };
+        savedSixCountsRef.current = nextCounts;
+        setSavedSixCounts(nextCounts);
       } else {
         rolledVal = Math.floor(Math.random() * 6) + 1;
         if (consecutiveSixes === 0) {
@@ -3550,12 +3595,14 @@ function LudoApp() {
               className={`w-[78%] h-[78%] rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shadow-md border animate-pulse ${
                 d.type === 'six'
                   ? 'bg-amber-400/95 border-amber-200 text-slate-950'
+                  : d.type === 'mine'
+                  ? 'bg-orange-600/95 border-orange-300 text-white'
                   : d.type === 'bomb'
                   ? 'bg-rose-600/95 border-rose-300 text-white'
                   : 'bg-cyan-500/95 border-cyan-200 text-slate-950'
               }`}
             >
-              {d.type === 'six' ? '6' : d.type === 'bomb' ? '💣' : '🌀'}
+              {d.type === 'six' ? '🎲6' : d.type === 'mine' ? '💥' : d.type === 'bomb' ? '💣' : '🪜'}
             </div>
           </div>
         ))
@@ -5065,11 +5112,13 @@ function LudoApp() {
 
                   {warMode && (
                     <div className="flex items-center justify-around bg-rose-950/40 border border-rose-500/35 rounded-lg py-1 px-2 text-[9px] font-black text-rose-200">
-                      <span>🎲 {lang === 'ar' ? 'ضمان 6' : 'Guaranteed 6'}</span>
+                      <span>🎲 {lang === 'ar' ? 'نرد 6' : 'Save 6'}</span>
                       <span>•</span>
-                      <span>💣 {lang === 'ar' ? 'ترجّع 8' : '-8 Back'}</span>
+                      <span>💥 {lang === 'ar' ? 'لغم -1' : 'Mine -1'}</span>
                       <span>•</span>
-                      <span>🌀 {lang === 'ar' ? 'تنقل +8' : '+8 Warp'}</span>
+                      <span>🪜 {lang === 'ar' ? 'سلم +8' : '+8'}</span>
+                      <span>•</span>
+                      <span>💣 {lang === 'ar' ? 'قنبلة 8×' : 'Bomb 8x'}</span>
                     </div>
                   )}
 
@@ -5478,8 +5527,37 @@ function LudoApp() {
                   </button>
                 </div>
 
-                {/* Right Cluster: Game Sound Mute, Mic, Smileys, Quick Chat */}
+                {/* Right Cluster: Saved 6-Dice Powerup, Game Sound Mute, Smileys, Quick Chat */}
                 <div className="flex items-center gap-2">
+                  {warMode && (savedSixCounts[mySeatColor || 'red'] || 0) > 0 && (
+                    <button
+                      type="button"
+                      disabled={
+                        !matchActive ||
+                        turn !== (mySeatColor || 'red') ||
+                        gameState !== 'waiting_roll' ||
+                        rollingDicePlayer !== null ||
+                        isTurnTransitioning
+                      }
+                      onClick={() => {
+                        const myCol = mySeatColor || 'red';
+                        if ((savedSixCountsRef.current[myCol] || 0) <= 0) return;
+                        const nextCounts = {
+                          ...savedSixCountsRef.current,
+                          [myCol]: Math.max(0, (savedSixCountsRef.current[myCol] || 1) - 1),
+                        };
+                        savedSixCountsRef.current = nextCounts;
+                        setSavedSixCounts(nextCounts);
+                        rollDice(6, false);
+                      }}
+                      className="h-9 px-2.5 rounded-full bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 font-black text-xs flex items-center gap-1 shadow-[0_0_12px_rgba(251,191,36,0.65)] border border-amber-200 cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed animate-pulse"
+                      title={lang === 'ar' ? 'اضغط لرمي النرد برقم 6 مضمون!' : 'Tap to roll a guaranteed 6!'}
+                    >
+                      <span>🎲6</span>
+                      <span className="text-[10px]">×{savedSixCounts[mySeatColor || 'red']}</span>
+                    </button>
+                  )}
+
                   {/* Game Sound Effects Mute Toggle */}
                   <button
                     type="button"
