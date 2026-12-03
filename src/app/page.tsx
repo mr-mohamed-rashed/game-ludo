@@ -47,6 +47,7 @@ import {
   playSuccessSound as playSuccessSoundAudio,
   playFailSound as playFailSoundAudio,
   playVictorySound as playVictorySoundAudio,
+  playWarThemeSound as playWarThemeSoundAudio,
 } from './ludoAudio';
 import {
   ActiveGiftImpact,
@@ -419,7 +420,7 @@ function LudoApp() {
     if (skin === 'space') {
       return {
         six: { icon: '🎲6', labelAr: 'طاقة 6', labelEn: 'Warp 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
-        mine: { icon: '⚠️', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-transparent border-0' },
+        mine: { icon: '☢️', labelAr: 'لغم فضائي', labelEn: 'Space Mine', cls: 'bg-transparent border-0 text-rose-400 drop-shadow-[0_0_8px_rgba(244,63,94,0.85)] animate-[spin_4s_linear_infinite]' },
         portal: { icon: '🕳️', labelAr: 'ثقب +6', labelEn: 'Black Hole +6', cls: 'bg-transparent border-0', msgAr: '🕳️ ثقب أسود! قفزت قطعة {name} 6 خطوات عبر المجرة!', msgEn: '🕳️ Black Hole! {name}\'s token warped 6 steps!' },
         bomb: { icon: '☄️', labelAr: 'نيزك 5×', labelEn: 'Meteor 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
@@ -427,7 +428,7 @@ function LudoApp() {
     if (skin === 'underwater') {
       return {
         six: { icon: '🎲6', labelAr: 'لؤلؤة 6', labelEn: 'Pearl 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
-        mine: { icon: '⚠️', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-transparent border-0' },
+        mine: { icon: '🪼', labelAr: 'لغم بحري', labelEn: 'Sea Mine', cls: 'bg-transparent border-0 drop-shadow-[0_0_8px_rgba(56,189,248,0.8)] animate-bounce' },
         portal: { icon: '🌀', labelAr: 'دوامة +6', labelEn: 'Whirlpool +6', cls: 'bg-transparent border-0', msgAr: '🌀 دوامة مياه! دفعت قطعة {name} 6 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token surged 6 steps!' },
         bomb: { icon: '💣', labelAr: 'طوربيد 5×', labelEn: 'Torpedo 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
@@ -435,14 +436,14 @@ function LudoApp() {
     if (skin === 'ancient') {
       return {
         six: { icon: '🎲6', labelAr: 'تميمة 6', labelEn: 'Relic 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
-        mine: { icon: '⚠️', labelAr: 'فخ', labelEn: 'Trap', cls: 'bg-transparent border-0' },
+        mine: { icon: '🦂', labelAr: 'فخ العقرب', labelEn: 'Scorpion Trap', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.8)] animate-pulse' },
         portal: { icon: '🌀', labelAr: 'دوامة +6', labelEn: 'Portal +6', cls: 'bg-transparent border-0', msgAr: '🌀 دوامة فرعونية! انتقلت قطعة {name} 6 خطوات للأمام!', msgEn: '🌀 Pharaonic Vortex! {name}\'s token jumped 6 steps!' },
         bomb: { icon: '🔥', labelAr: 'نار 5×', labelEn: 'Fireball 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
     }
     return {
       six: { icon: '🎲6', labelAr: 'نرد 6', labelEn: 'Dice 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
-      mine: { icon: '⚠️', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-transparent border-0' },
+      mine: { icon: '☠️', labelAr: 'خطر (لغم)', labelEn: 'Danger Mine', cls: 'bg-transparent border-0 text-slate-900 drop-shadow-[0_2px_3px_rgba(0,0,0,0.45)] animate-pulse' },
       portal: { icon: '🌀', labelAr: 'دوامة +6', labelEn: 'Whirlpool +6', cls: 'bg-transparent border-0', msgAr: '🌀 دوامة مياه! تقدمت قطعة {name} 6 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token jumped 6 steps ahead!' },
       bomb: { icon: '💣', labelAr: 'قنبلة 5×', labelEn: 'Bomb 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
     };
@@ -2498,20 +2499,20 @@ function LudoApp() {
         };
         savedSixCountsRef.current = nextCounts;
         setSavedSixCounts(nextCounts);
-        playSafeSound();
+        playWarThemeSoundAudio('six', selectedBoardSkin, isMuted);
         setStatusMessage(
           lang === 'ar'
             ? `🎲 حصل ${getPlayerName(token.color)} على نرد 6! اضغط عليه عند رميك للحصول على 6.`
             : `🎲 ${getPlayerName(token.color)} picked up a 6-Dice power-up! Tap it to roll 6.`
         );
       } else if (triggeredSupply.type === 'mine') {
-        playFailSound();
+        playWarThemeSoundAudio('mine', selectedBoardSkin, isMuted);
         setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'capture', key: Date.now() });
         setTimeout(() => setBoardBurst(null), 580);
         setStatusMessage(
           lang === 'ar'
-            ? `💥 لغم! تراجعت قطعة ${getPlayerName(token.color)} ${diceVal} خطوات للخلف!`
-            : `💥 Landmine! ${getPlayerName(token.color)}'s token stepped back ${diceVal} spaces!`
+            ? `☠️ خطر! تراجعت قطعة ${getPlayerName(token.color)} ${diceVal} خطوات للخلف!`
+            : `☠️ Danger! ${getPlayerName(token.color)}'s token stepped back ${diceVal} spaces!`
         );
       } else if (triggeredSupply.type === 'bomb') {
         const warVis = getWarThemeVisuals(selectedBoardSkin);
@@ -2577,7 +2578,7 @@ function LudoApp() {
                 })
               );
               setMovingBomb(null);
-              playGiftSound('boom');
+              playWarThemeSoundAudio('bomb', selectedBoardSkin, isMuted);
               setBoardBurst({ r: bAbs.r, c: bAbs.c, color: shooterColor, kind: 'capture', key: Date.now() });
               setTimeout(() => setBoardBurst(null), 580);
               setStatusMessage(
@@ -2596,7 +2597,7 @@ function LudoApp() {
         setTimeout(advanceBomb, 95);
       } else if (triggeredSupply.type === 'portal') {
         const warVis = getWarThemeVisuals(selectedBoardSkin);
-        playSafeSound();
+        playWarThemeSoundAudio('portal', selectedBoardSkin, isMuted);
         setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'finish', key: Date.now() });
         setTimeout(() => setBoardBurst(null), 580);
         setStatusMessage(
@@ -3807,18 +3808,8 @@ function LudoApp() {
                   ))}
                 </div>
               ) : d.type === 'mine' ? (
-                <div className="w-[88%] h-[88%] flex items-center justify-center drop-shadow-[0_2px_4px_rgba(0,0,0,0.65)] animate-pulse">
-                  <svg viewBox="0 0 24 24" className="w-full h-full">
-                    <path
-                      d="M12 2.5L1.8 20.5h20.4L12 2.5z"
-                      fill="#facc15"
-                      stroke="#b91c1c"
-                      strokeWidth="2"
-                      strokeLinejoin="round"
-                    />
-                    <path d="M12 9v5.5" stroke="#0f172a" strokeWidth="2.4" strokeLinecap="round" />
-                    <circle cx="12" cy="17.5" r="1.35" fill="#0f172a" />
-                  </svg>
+                <div className={`w-[88%] h-[88%] flex items-center justify-center text-lg sm:text-xl leading-none ${itemVis.cls}`}>
+                  {itemVis.icon}
                 </div>
               ) : d.type === 'portal' ? (
                 <div className="w-[92%] h-[92%] flex items-center justify-center text-lg sm:text-2xl leading-none drop-shadow-[0_0_6px_rgba(56,189,248,0.8)] animate-[spin_2.4s_linear_infinite]">
