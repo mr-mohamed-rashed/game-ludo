@@ -2120,7 +2120,11 @@ function LudoApp() {
           setRoomXp(ev.roomXp);
           setModeratorIds(ev.deputyIds);
         } else if (ev.type === 'room_config') {
-          if (ev.boardSkin) setSelectedBoardSkin(ev.boardSkin);
+          if (ev.boardSkin) {
+            setSelectedBoardSkin((prev) =>
+              BOARD_SKINS[ev.boardSkin!].price >= BOARD_SKINS[prev].price ? ev.boardSkin! : prev
+            );
+          }
           if (ev.playerCount) setPlayerCount(ev.playerCount as 2 | 4);
           if (ev.piecesCount) setPieceCount(ev.piecesCount);
           if (ev.winRule) setWinRule(ev.winRule);
@@ -4031,6 +4035,8 @@ function LudoApp() {
       6: 'rotateX(-10deg) rotateY(195deg)',
     };
     const restTransform = faceRotations[val] || faceRotations[1];
+    const activeDiceTheme = isMine ? selectedDiceSkin : 'classic';
+    const dSkin = DICE_SKINS[activeDiceTheme] || DICE_SKINS.classic;
 
     return (
       <div
@@ -4068,62 +4074,60 @@ function LudoApp() {
           >
             {/* FACE 1 (Front) */}
             <div
-              className="absolute inset-0 rounded-[6px] bg-gradient-to-br from-white via-slate-50 to-slate-200 border border-slate-300/90 flex items-center justify-center"
+              className={`absolute inset-0 rounded-[6px] flex items-center justify-center ${dSkin.faceCls}`}
               style={{ transform: 'rotateY(0deg) translateZ(16px)' }}
             >
-              <div className="w-3.5 h-3.5 rounded-full bg-rose-600" />
+              <div className={`w-3.5 h-3.5 rounded-full ${dSkin.onePipCls}`} />
             </div>
             {/* FACE 6 (Back) */}
             <div
-              className="absolute inset-0 rounded-[6px] bg-slate-100 border border-slate-300 p-1 grid grid-cols-2 grid-rows-3 justify-items-center items-center"
+              className={`absolute inset-0 rounded-[6px] p-1 grid grid-cols-2 grid-rows-3 justify-items-center items-center ${dSkin.faceCls}`}
               style={{ transform: 'rotateY(180deg) translateZ(16px)' }}
             >
               {Array.from({ length: 6 }).map((_, i) => (
-                <div key={i} className="w-1.5 h-1.5 rounded-full bg-slate-900" />
+                <div key={i} className={`w-1.5 h-1.5 rounded-full ${dSkin.pipCls}`} />
               ))}
             </div>
             {/* FACE 2 (Top) */}
             <div
-              className="absolute inset-0 rounded-[6px] bg-white border border-slate-300 p-1.5 flex flex-col justify-between"
+              className={`absolute inset-0 rounded-[6px] p-1.5 flex flex-col justify-between ${dSkin.faceCls}`}
               style={{ transform: 'rotateX(90deg) translateZ(16px)' }}
             >
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 self-start" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 self-end" />
+              <div className={`w-1.5 h-1.5 rounded-full self-start ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full self-end ${dSkin.pipCls}`} />
             </div>
             {/* FACE 5 (Bottom) */}
             <div
-              className="absolute inset-0 rounded-[6px] bg-slate-200 border border-slate-300 p-1 grid grid-cols-3 grid-rows-3 justify-items-center items-center"
+              className={`absolute inset-0 rounded-[6px] p-1 grid grid-cols-3 grid-rows-3 justify-items-center items-center ${dSkin.faceCls}`}
               style={{ transform: 'rotateX(-90deg) translateZ(16px)' }}
             >
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-1" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-1" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-2 row-start-2" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-3" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-3" />
+              <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-1 ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full col-start-2 row-start-2 ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-3 ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
             </div>
             {/* FACE 3 (Right) */}
             <div
-              className="absolute inset-0 rounded-[6px] bg-slate-50 border border-slate-300 p-1.5 flex flex-col justify-between"
+              className={`absolute inset-0 rounded-[6px] p-1.5 flex flex-col justify-between ${dSkin.faceCls}`}
               style={{ transform: 'rotateY(90deg) translateZ(16px)' }}
             >
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 self-start" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 self-center" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900 self-end" />
+              <div className={`w-1.5 h-1.5 rounded-full self-start ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full self-center ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full self-end ${dSkin.pipCls}`} />
             </div>
             {/* FACE 4 (Left) */}
             <div
-              className="absolute inset-0 rounded-[6px] bg-slate-200 border border-slate-300 p-1.5 grid grid-cols-2 grid-rows-2 justify-items-center items-center"
+              className={`absolute inset-0 rounded-[6px] p-1.5 grid grid-cols-2 grid-rows-2 justify-items-center items-center ${dSkin.faceCls}`}
               style={{ transform: 'rotateY(-90deg) translateZ(16px)' }}
             >
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900" />
-              <div className="w-1.5 h-1.5 rounded-full bg-slate-900" />
+              <div className={`w-1.5 h-1.5 rounded-full ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full ${dSkin.pipCls}`} />
+              <div className={`w-1.5 h-1.5 rounded-full ${dSkin.pipCls}`} />
             </div>
           </div>
-        ) : (() => {
-          const dSkin = DICE_SKINS[selectedDiceSkin] || DICE_SKINS.classic;
-          return (
+        ) : (
           <div
             className={`w-[32px] h-[32px] rounded-[7px] border-b-[3px] border-r-[3px] shadow-md p-1 grid grid-cols-3 grid-rows-3 justify-items-center items-center ${dSkin.faceCls}`}
             style={{ transform: 'rotateX(-8deg) rotateY(10deg)' }}
@@ -4172,8 +4176,7 @@ function LudoApp() {
               </>
             )}
           </div>
-          );
-        })()}
+        )}
 
         {/* Turn Active Aura Glow */}
         {isTurn && (
