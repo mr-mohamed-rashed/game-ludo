@@ -4089,7 +4089,7 @@ function LudoApp() {
               const isModSeat = moderatorIds.includes(playerId) || tableSeats[baseColor]?.isDeputy;
 
               const profileBlock = (
-                <div className="w-full flex flex-col gap-0.5">
+                <div className={`w-full flex flex-col gap-0.5 px-1 sm:px-1.5 ${isTop ? 'pt-0.5 sm:pt-1' : 'pb-0.5 sm:pb-1'}`}>
                   <div className="w-full flex items-center justify-between gap-1">
                     <div
                       onClick={(e) => {
@@ -4130,7 +4130,7 @@ function LudoApp() {
                           />
                         </svg>
                       )}
-                      <div className={`relative w-7 h-7 sm:w-9 sm:h-9 rounded-full border-2 ${colorConfig.avatarBorder} overflow-hidden shadow bg-slate-950/40 flex items-center justify-center text-xs sm:text-sm ${
+                      <div className={`relative w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 ${colorConfig.avatarBorder} overflow-hidden shadow bg-slate-950/40 flex items-center justify-center text-sm sm:text-base ${
                         isTurn && gameStarted && !winner ? 'ring-2 ring-amber-300' : ''
                       }`}>
                         <span className="select-none pointer-events-none">{colorConfig.fallbackAvatar}</span>
@@ -4166,7 +4166,7 @@ function LudoApp() {
                       </button>
                     )}
 
-                    <div className="shrink-0">
+                    <div className="shrink-0 mx-1 sm:mx-1.5">
                       {renderDiceWidget(baseColor)}
                     </div>
                   </div>
