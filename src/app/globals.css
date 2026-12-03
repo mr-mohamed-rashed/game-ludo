@@ -279,6 +279,18 @@ body {
   animation: turn-ring-countdown 10s linear forwards;
 }
 
+@keyframes ludo-dice-bob {
+  0%, 100% {
+    transform: scale(0.84);
+  }
+  50% {
+    transform: scale(1.12);
+  }
+}
+.animate-ludo-dice-bob {
+  animation: ludo-dice-bob 1.1s ease-in-out infinite;
+}
+
 
 
 

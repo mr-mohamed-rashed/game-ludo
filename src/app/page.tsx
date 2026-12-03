@@ -283,6 +283,8 @@ function LudoApp() {
   const [searchingSeatColor, setSearchingSeatColor] = useState<PlayerColor | null>(null);
   const [supplyDrops, setSupplyDrops] = useState<Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }>>([]);
   const supplyDropsRef = useRef<Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }>>([]);
+  const [movingBomb, setMovingBomb] = useState<{ r: number; c: number; icon: string; key: number } | null>(null);
+  const tokensRef = useRef<Token[]>([]);
   const [savedSixCounts, setSavedSixCounts] = useState<Record<PlayerColor, number>>({ green: 0, yellow: 0, red: 0, blue: 0 });
   const savedSixCountsRef = useRef<Record<PlayerColor, number>>({ green: 0, yellow: 0, red: 0, blue: 0 });
 
@@ -1017,6 +1019,10 @@ function LudoApp() {
     }
     return initial;
   });
+
+  useEffect(() => {
+    tokensRef.current = tokens;
+  }, [tokens]);
 
   const [diceValues, setDiceValues] = useState<{ [key in PlayerColor]: number }>({
     red: 6,
@@ -2310,23 +2316,7 @@ function LudoApp() {
         } else if (triggeredSupply.type === 'portal') {
           targetToken.position = Math.min(50, finalPos + 8);
         } else if (triggeredSupply.type === 'bomb') {
-          // Bomb shoots 8 steps forward along the player's track and sends any enemy in its path back home
-          const blastCells: Array<{ r: number; c: number }> = [];
-          for (let step = 1; step <= 8; step++) {
-            const checkPos = finalPos + step;
-            if (checkPos > 50) break;
-            const bAbs = getAbsolutePosition(targetToken.color, checkPos);
-            if (bAbs) blastCells.push(bAbs);
-          }
-          newTokens.forEach((t) => {
-            if (t.color !== targetToken.color && t.position >= 0 && t.position <= 50) {
-              const tPos = getAbsolutePosition(t.color, t.position);
-              if (tPos && blastCells.some((bc) => bc.r === tPos.r && bc.c === tPos.c)) {
-                t.position = -1;
-                bombHitsCount += 1;
-              }
-            }
-          });
+          // Animated bomb travels forward along the track until it hits an enemy token
         }
       }
 
@@ -2397,18 +2387,71 @@ function LudoApp() {
             : `💥 Landmine! ${getPlayerName(token.color)}'s token stepped back ${diceVal} spaces!`
         );
       } else if (triggeredSupply.type === 'bomb') {
-        playGiftSound('boom');
-        setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'capture', key: Date.now() });
-        setTimeout(() => setBoardBurst(null), 580);
+        const warVis = getWarThemeVisuals(selectedBoardSkin);
+        const bombIcon = warVis.bomb.icon;
+        const shooterColor = token.color;
+        setMovingBomb({ r: triggeredSupply.r, c: triggeredSupply.c, icon: bombIcon, key: Date.now() });
         setStatusMessage(
           lang === 'ar'
-            ? bombHitsCount > 0
-              ? `💣 قنبلة! انطلقت 8 خطوات للأمام وأرجعت ${bombHitsCount} من قطع الخصم للبيت!`
-              : `💣 انطلقت القنبلة 8 خطوات للأمام ولم تصادف خصماً!`
-            : bombHitsCount > 0
-            ? `💣 Bomb blasted 8 steps ahead and sent ${bombHitsCount} enemy token(s) home!`
-            : `💣 Bomb blasted 8 steps ahead!`
+            ? `${bombIcon} انطلقت القنبلة على الطريق بحثاً عن خصم!`
+            : `${bombIcon} Bomb launched along the track!`
         );
+
+        let step = 1;
+        const maxSteps = 24;
+        const advanceBomb = () => {
+          const checkPos = finalPos + step;
+          if (step > maxSteps || checkPos > 50) {
+            setMovingBomb(null);
+            return;
+          }
+          const bAbs = getAbsolutePosition(shooterColor, checkPos);
+          if (!bAbs) {
+            setMovingBomb(null);
+            return;
+          }
+
+          setMovingBomb({ r: bAbs.r, c: bAbs.c, icon: bombIcon, key: Date.now() });
+
+          const enemyHit = tokensRef.current.some((t) => {
+            if (t.color === shooterColor || t.position < 0 || t.position > 50) return false;
+            const tPos = getAbsolutePosition(t.color, t.position);
+            return tPos?.r === bAbs.r && tPos?.c === bAbs.c;
+          });
+
+          if (enemyHit) {
+            setTimeout(() => {
+              let hits = 0;
+              setTokens((prev) =>
+                prev.map((t) => {
+                  if (t.color !== shooterColor && t.position >= 0 && t.position <= 50) {
+                    const tPos = getAbsolutePosition(t.color, t.position);
+                    if (tPos?.r === bAbs.r && tPos?.c === bAbs.c) {
+                      hits += 1;
+                      return { ...t, position: -1 };
+                    }
+                  }
+                  return t;
+                })
+              );
+              setMovingBomb(null);
+              playGiftSound('boom');
+              setBoardBurst({ r: bAbs.r, c: bAbs.c, color: shooterColor, kind: 'capture', key: Date.now() });
+              setTimeout(() => setBoardBurst(null), 580);
+              setStatusMessage(
+                lang === 'ar'
+                  ? `💣💥 القنبلة اصطدمت بخصم وأرجعته للبيت!`
+                  : `💣💥 Bomb hit an enemy token and sent it back home!`
+              );
+            }, 95);
+            return;
+          }
+
+          step += 1;
+          setTimeout(advanceBomb, 95);
+        };
+
+        setTimeout(advanceBomb, 95);
       } else if (triggeredSupply.type === 'portal') {
         const warVis = getWarThemeVisuals(selectedBoardSkin);
         playSafeSound();
@@ -3615,17 +3658,43 @@ function LudoApp() {
               }}
               className="absolute flex items-center justify-center pointer-events-none z-25"
             >
-              <div
-                className={`w-[78%] h-[78%] rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shadow-md border animate-pulse ${itemVis.cls}`}
-              >
-                {itemVis.icon}
-              </div>
+              {d.type === 'six' ? (
+                <div className="w-[88%] h-[88%] rounded-[5px] bg-gradient-to-br from-white via-slate-50 to-slate-200 border border-slate-400 shadow-[0_2px_6px_rgba(0,0,0,0.45)] p-[15%] grid grid-cols-2 grid-rows-3 justify-items-center items-center animate-ludo-dice-bob">
+                  {Array.from({ length: 6 }).map((_, pi) => (
+                    <div key={pi} className="w-[70%] h-[70%] rounded-full bg-slate-900" />
+                  ))}
+                </div>
+              ) : (
+                <div
+                  className={`w-[78%] h-[78%] rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shadow-md border animate-pulse ${itemVis.cls}`}
+                >
+                  {itemVis.icon}
+                </div>
+              )}
             </div>
           );
         })
       : [];
 
-    return [...footprintDots, ...supplyDropBadges, burstElement, ...activeTokenItems];
+    const movingBombElement = movingBomb ? (
+      <div
+        key={`moving-bomb-${movingBomb.key}`}
+        style={{
+          left: `${((movingBomb.c + 0.5) / 15) * 100}%`,
+          top: `${((movingBomb.r + 0.5) / 15) * 100}%`,
+          width: `${100 / 15}%`,
+          height: `${100 / 15}%`,
+          transform: 'translate(-50%, -50%)',
+        }}
+        className="absolute flex items-center justify-center pointer-events-none z-50 transition-[left,top] duration-100 ease-linear"
+      >
+        <div className="w-[90%] h-[90%] rounded-full bg-rose-600/95 border-2 border-amber-300 shadow-[0_0_14px_rgba(244,63,94,0.95)] flex items-center justify-center text-xs sm:text-sm animate-bounce">
+          {movingBomb.icon}
+        </div>
+      </div>
+    ) : null;
+
+    return [...footprintDots, ...supplyDropBadges, movingBombElement, burstElement, ...activeTokenItems];
   };
 
 
