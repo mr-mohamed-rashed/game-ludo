@@ -293,7 +293,7 @@ function LudoApp() {
       return {
         six: { icon: '🎲6', labelAr: 'طاقة 6', labelEn: 'Warp 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
         mine: { icon: '🛸', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
-        portal: { icon: '🕳️', labelAr: 'ثقب +8', labelEn: 'Black Hole +8', cls: 'bg-purple-950/95 border-purple-400 text-purple-200 shadow-[0_0_12px_rgba(168,85,247,0.85)]', msgAr: '🕳️ ثقب أسود! قفزت قطعة {name} 8 خطوات عبر المجرة!', msgEn: '🕳️ Black Hole! {name}\'s token warped 8 steps!' },
+        portal: { icon: '🕳️', labelAr: 'ثقب +6', labelEn: 'Black Hole +6', cls: 'bg-transparent border-0', msgAr: '🕳️ ثقب أسود! قفزت قطعة {name} 6 خطوات عبر المجرة!', msgEn: '🕳️ Black Hole! {name}\'s token warped 6 steps!' },
         bomb: { icon: '☄️', labelAr: 'نيزك 5×', labelEn: 'Meteor 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
     }
@@ -301,7 +301,7 @@ function LudoApp() {
       return {
         six: { icon: '🎲6', labelAr: 'لؤلؤة 6', labelEn: 'Pearl 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
         mine: { icon: '⚓', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
-        portal: { icon: '🌀', labelAr: 'دوامة +8', labelEn: 'Whirlpool +8', cls: 'bg-cyan-500/95 border-cyan-200 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.8)]', msgAr: '🌀 دوامة مياه! دفعت قطعة {name} 8 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token surged 8 steps!' },
+        portal: { icon: '🌀', labelAr: 'دوامة +6', labelEn: 'Whirlpool +6', cls: 'bg-transparent border-0', msgAr: '🌀 دوامة مياه! دفعت قطعة {name} 6 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token surged 6 steps!' },
         bomb: { icon: '💣', labelAr: 'طوربيد 5×', labelEn: 'Torpedo 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
     }
@@ -309,14 +309,14 @@ function LudoApp() {
       return {
         six: { icon: '🎲6', labelAr: 'تميمة 6', labelEn: 'Relic 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
         mine: { icon: '🦂', labelAr: 'فخ', labelEn: 'Trap', cls: 'bg-orange-600/95 border-orange-300 text-white' },
-        portal: { icon: '🏺', labelAr: 'بوابة +8', labelEn: 'Portal +8', cls: 'bg-amber-500/95 border-amber-200 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.8)]', msgAr: '🏺 بوابة فرعونية! انتقلت قطعة {name} 8 خطوات للأمام!', msgEn: '🏺 Pharaonic Portal! {name}\'s token jumped 8 steps!' },
+        portal: { icon: '🌀', labelAr: 'دوامة +6', labelEn: 'Portal +6', cls: 'bg-transparent border-0', msgAr: '🌀 دوامة فرعونية! انتقلت قطعة {name} 6 خطوات للأمام!', msgEn: '🌀 Pharaonic Vortex! {name}\'s token jumped 6 steps!' },
         bomb: { icon: '🔥', labelAr: 'نار 5×', labelEn: 'Fireball 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
     }
     return {
       six: { icon: '🎲6', labelAr: 'نرد 6', labelEn: 'Dice 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
       mine: { icon: '💥', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
-      portal: { icon: '🌀', labelAr: 'دوامة +8', labelEn: 'Whirlpool +8', cls: 'bg-sky-500/95 border-sky-200 text-white shadow-[0_0_12px_rgba(14,165,233,0.8)]', msgAr: '🌀 دوامة مياه! تقدمت قطعة {name} 8 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token jumped 8 steps ahead!' },
+      portal: { icon: '🌀', labelAr: 'دوامة +6', labelEn: 'Whirlpool +6', cls: 'bg-transparent border-0', msgAr: '🌀 دوامة مياه! تقدمت قطعة {name} 6 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token jumped 6 steps ahead!' },
       bomb: { icon: '💣', labelAr: 'قنبلة 5×', labelEn: 'Bomb 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
     };
   };
@@ -2314,7 +2314,7 @@ function LudoApp() {
         if (triggeredSupply.type === 'mine') {
           targetToken.position = Math.max(0, finalPos - diceVal);
         } else if (triggeredSupply.type === 'portal') {
-          targetToken.position = Math.min(50, finalPos + 8);
+          targetToken.position = Math.min(50, finalPos + 6);
         } else if (triggeredSupply.type === 'bomb') {
           // Animated bomb travels forward along the track until it hits an enemy token
         }
@@ -3663,6 +3663,10 @@ function LudoApp() {
                   {Array.from({ length: 6 }).map((_, pi) => (
                     <div key={pi} className="w-[70%] h-[70%] rounded-full bg-slate-900" />
                   ))}
+                </div>
+              ) : d.type === 'portal' ? (
+                <div className="w-[92%] h-[92%] flex items-center justify-center text-lg sm:text-2xl leading-none drop-shadow-[0_0_6px_rgba(56,189,248,0.8)] animate-[spin_2.4s_linear_infinite]">
+                  {itemVis.icon}
                 </div>
               ) : d.type === 'bomb' ? (
                 <div className="flex items-center justify-center text-sm sm:text-base leading-none drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)] animate-pulse">
