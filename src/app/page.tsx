@@ -2876,7 +2876,7 @@ function LudoApp() {
   const SpaceToken = useMemo(() => {
     const theme = selectedBoardSkin || 'classic';
     return memo(function MemoizedLudoToken({ color, isSelectable = false, isAtHome = false }: { color: string; isSelectable?: boolean; isAtHome?: boolean }) {
-      const tokenSizeClass = isAtHome ? 'w-[86%] h-[88%] translate-y-0' : 'w-[106%] h-[114%] -translate-y-[4%]';
+      const tokenSizeClass = isAtHome ? 'w-[86%] h-[88%] translate-y-0' : 'w-[96%] h-[106%] -translate-y-[16%]';
 
     // 1. CLASSIC THEME (Traditional 3D Royal Ludo Pawn - Identical to User's Reference Photo)
     if (theme === 'classic') {
