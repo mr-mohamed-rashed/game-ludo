@@ -5342,62 +5342,81 @@ function LudoApp() {
                   </div>
                 </div>
 
-                {/* 2. Mode Tabs (Classic All / Fast 1st / War Mode) + Players & Pieces */}
+                {/* 2. Game Mode Row of Cards (Classic All / Fast 1st / War Mode) + Players & Pieces Cards */}
                 <div className="space-y-1.5 shrink-0">
-                  <div className="grid grid-cols-3 gap-1.5 bg-slate-900/80 border border-slate-800 rounded-xl p-1 text-[10px] font-black">
-                    <button
-                      type="button"
-                      disabled={!canAccessSettings}
-                      onClick={() => {
-                        setWinRule('all');
-                        setWarMode(false);
-                        broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
-                      }}
-                      className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all ${
-                        !warMode && winRule === 'all'
-                          ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow-[0_0_12px_rgba(16,185,129,0.45)]'
-                          : 'text-slate-400 hover:text-white'
-                      } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                    >
-                      <span>🏆</span>
-                      <span>{lang === 'ar' ? 'الكل' : 'Classic'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={!canAccessSettings}
-                      onClick={() => {
-                        setWinRule('first');
-                        setWarMode(false);
-                        broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'first');
-                      }}
-                      className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all ${
-                        !warMode && winRule === 'first'
-                          ? 'bg-gradient-to-r from-amber-400 to-yellow-500 text-slate-950 shadow-[0_0_12px_rgba(251,191,36,0.45)]'
-                          : 'text-slate-400 hover:text-white'
-                      } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                    >
-                      <span>⚡</span>
-                      <span>{lang === 'ar' ? 'سريع' : 'Fast'}</span>
-                    </button>
-
-                    <button
-                      type="button"
-                      disabled={!canAccessSettings}
-                      onClick={() => {
-                        setWinRule('all');
-                        setWarMode(true);
-                        broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
-                      }}
-                      className={`py-1.5 rounded-lg flex items-center justify-center gap-1 transition-all ${
-                        warMode
-                          ? 'bg-gradient-to-r from-rose-500 to-orange-500 text-white shadow-[0_0_12px_rgba(244,63,94,0.5)]'
-                          : 'text-slate-400 hover:text-white'
-                      } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                    >
-                      <span>⚔️</span>
-                      <span>{lang === 'ar' ? 'حرب' : 'War'}</span>
-                    </button>
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {(
+                      [
+                        {
+                          id: 'all',
+                          icon: '🏆',
+                          titleAr: 'الكلاسيك',
+                          titleEn: 'Classic',
+                          subAr: 'كل القطع',
+                          subEn: 'All Pawns',
+                          active: !warMode && winRule === 'all',
+                          activeCls: 'bg-gradient-to-br from-emerald-500/25 via-teal-500/15 to-slate-900 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/70 shadow-[0_0_14px_rgba(16,185,129,0.3)]',
+                          onSelect: () => {
+                            setWinRule('all');
+                            setWarMode(false);
+                            broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
+                          },
+                        },
+                        {
+                          id: 'first',
+                          icon: '⚡',
+                          titleAr: 'السريع',
+                          titleEn: 'Fast',
+                          subAr: 'أول قطعة',
+                          subEn: '1st Pawn',
+                          active: !warMode && winRule === 'first',
+                          activeCls: 'bg-gradient-to-br from-amber-500/25 via-yellow-500/15 to-slate-900 border-amber-400 text-amber-200 ring-1 ring-amber-400/70 shadow-[0_0_14px_rgba(251,191,36,0.3)]',
+                          onSelect: () => {
+                            setWinRule('first');
+                            setWarMode(false);
+                            broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'first');
+                          },
+                        },
+                        {
+                          id: 'war',
+                          icon: '⚔️',
+                          titleAr: 'الحرب',
+                          titleEn: 'War',
+                          subAr: 'قنابل وإمداد',
+                          subEn: 'Power-Ups',
+                          active: warMode,
+                          activeCls: 'bg-gradient-to-br from-rose-500/30 via-orange-500/15 to-slate-900 border-rose-400 text-rose-200 ring-1 ring-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.35)]',
+                          onSelect: () => {
+                            setWinRule('all');
+                            setWarMode(true);
+                            broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
+                          },
+                        },
+                      ] as const
+                    ).map((m) => (
+                      <button
+                        key={m.id}
+                        type="button"
+                        disabled={!canAccessSettings}
+                        onClick={m.onSelect}
+                        className={`relative rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all ${
+                          m.active
+                            ? m.activeCls
+                            : 'bg-slate-900/75 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default opacity-85'}`}
+                      >
+                        {m.active && (
+                          <span className="absolute top-1 left-1 text-[8px] font-black opacity-90">✓</span>
+                        )}
+                        <span className="text-base sm:text-lg leading-none">{m.icon}</span>
+                        <span className="text-[10px] sm:text-[11px] font-black leading-tight">
+                          {lang === 'ar' ? m.titleAr : m.titleEn}
+                        </span>
+                        <span className="text-[8px] opacity-75 leading-none">
+                          {lang === 'ar' ? m.subAr : m.subEn}
+                        </span>
+                      </button>
+                    ))}
                   </div>
 
                   {warMode && (() => {
@@ -5416,41 +5435,51 @@ function LudoApp() {
                   })()}
 
                   <div className="grid grid-cols-2 gap-1.5 text-[9px] sm:text-[10px]">
-                    <div className="bg-slate-900/75 border border-slate-800 rounded-xl p-1 flex gap-1">
-                      {([2, 3, 4] as const).map((cnt) => (
-                        <button
-                          key={cnt}
-                          type="button"
-                          disabled={!canAccessSettings}
-                          onClick={() => {
-                            setPlayerCount(cnt);
-                            broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
-                          }}
-                          className={`flex-1 py-1 rounded-lg font-black transition-all ${
-                            playerCount === cnt ? 'bg-amber-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                          } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                        >
-                          {cnt} {lang === 'ar' ? 'لاعب' : 'P'}
-                        </button>
-                      ))}
+                    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-1 flex flex-col gap-0.5">
+                      <span className="text-[8px] text-slate-400 font-bold text-center">
+                        {lang === 'ar' ? '👥 عدد اللاعبين' : '👥 Players'}
+                      </span>
+                      <div className="flex gap-1">
+                        {([2, 3, 4] as const).map((cnt) => (
+                          <button
+                            key={cnt}
+                            type="button"
+                            disabled={!canAccessSettings}
+                            onClick={() => {
+                              setPlayerCount(cnt);
+                              broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
+                            }}
+                            className={`flex-1 py-1 rounded-lg font-black transition-all ${
+                              playerCount === cnt ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+                            } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
+                          >
+                            {cnt}
+                          </button>
+                        ))}
+                      </div>
                     </div>
-                    <div className="bg-slate-900/75 border border-slate-800 rounded-xl p-1 flex gap-1">
-                      {([2, 4] as const).map((pc) => (
-                        <button
-                          key={pc}
-                          type="button"
-                          disabled={!canAccessSettings}
-                          onClick={() => {
-                            setPieceCount(pc);
-                            broadcastRoomConfig(selectedBoardSkin, playerCount, pc, winRule);
-                          }}
-                          className={`flex-1 py-1 rounded-lg font-black transition-all ${
-                            pieceCount === pc ? 'bg-cyan-500 text-slate-950' : 'text-slate-400 hover:text-white'
-                          } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                        >
-                          {pc}♟️
-                        </button>
-                      ))}
+                    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-1 flex flex-col gap-0.5">
+                      <span className="text-[8px] text-slate-400 font-bold text-center">
+                        {lang === 'ar' ? '♟️ عدد القطع' : '♟️ Pawns'}
+                      </span>
+                      <div className="flex gap-1">
+                        {([2, 4] as const).map((pc) => (
+                          <button
+                            key={pc}
+                            type="button"
+                            disabled={!canAccessSettings}
+                            onClick={() => {
+                              setPieceCount(pc);
+                              broadcastRoomConfig(selectedBoardSkin, playerCount, pc, winRule);
+                            }}
+                            className={`flex-1 py-1 rounded-lg font-black transition-all ${
+                              pieceCount === pc ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
+                            } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
+                          >
+                            {pc}♟️
+                          </button>
+                        ))}
+                      </div>
                     </div>
                   </div>
                 </div>
