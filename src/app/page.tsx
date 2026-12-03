@@ -3333,11 +3333,11 @@ function LudoApp() {
           continue;
         }
 
-        // PATH CELL STYLING (Unified clean 15x15 bottom board layer with crisp separation)
+        // PATH CELL STYLING (Unified clean 15x15 bottom board layer; transparent on illustrated skins so artwork aligns cleanly)
         let cellStyle = isClassic
           ? 'border border-slate-300 bg-white rounded-[4px] shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]'
           : isIllustrated
-          ? 'border border-slate-700/35 bg-slate-900/15 rounded-[4px]'
+          ? 'bg-transparent border-0'
           : 'border border-cyan-500/30 bg-slate-950/45 rounded-[4px] shadow-[inset_0_0_4px_rgba(0,0,0,0.7)]';
         let cellIndicator: React.ReactNode = null;
 
@@ -3345,20 +3345,20 @@ function LudoApp() {
         if (isSafeCell) {
           cellStyle = isClassic
             ? 'border border-amber-400 bg-amber-50 rounded-[4px] shadow-[inset_0_0_8px_rgba(245,158,11,0.22)]'
-            : 'border border-amber-400/80 bg-amber-500/20 shadow-[0_0_10px_rgba(251,191,36,0.4),inset_0_0_6px_rgba(251,191,36,0.3)] rounded-[4px]';
-          cellIndicator = <StarShieldIcon className={`${isClassic ? 'text-amber-500' : 'text-amber-300'} w-3.5 h-3.5 select-none`} />;
+            : 'bg-amber-400/10 border-0';
+          cellIndicator = <StarShieldIcon className={`${isClassic ? 'text-amber-500' : 'text-amber-300/90 drop-shadow'} w-3.5 h-3.5 select-none`} />;
         }
 
         // Green Home Stretch (row 7, cols 1-5) & Start (r=6, c=1)
         if (r === 7 && c >= 1 && c <= 5) {
           cellStyle = isClassic
             ? 'border border-emerald-600/80 bg-emerald-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]'
-            : 'border border-emerald-400/60 bg-emerald-500/30 shadow-[inset_0_0_8px_rgba(16,185,129,0.5)] rounded-[4px]';
-          cellIndicator = <DirectionArrowIcon angle={0} className={`${isClassic ? 'text-white/85' : 'text-emerald-300 opacity-75'} w-3 h-3 select-none`} />;
+            : 'bg-emerald-500/20 border-0';
+          cellIndicator = <DirectionArrowIcon angle={0} className={`${isClassic ? 'text-white/85' : 'text-emerald-200/85 drop-shadow'} w-3 h-3 select-none`} />;
         } else if (r === 6 && c === 1) {
           cellStyle = isClassic
             ? 'border border-emerald-700 bg-emerald-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]'
-            : 'border border-emerald-400 bg-emerald-500/40 shadow-[0_0_12px_rgba(16,185,129,0.6)] rounded-[4px]';
+            : 'bg-emerald-500/28 border border-emerald-400/50 rounded-[4px]';
           cellIndicator = <StartLaunchIcon className="text-emerald-50 w-3.5 h-3.5 select-none" />;
         }
 
@@ -3366,12 +3366,12 @@ function LudoApp() {
         if (c === 7 && r >= 1 && r <= 5) {
           cellStyle = isClassic
             ? 'border border-amber-500/80 bg-amber-400 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.1)]'
-            : 'border border-amber-400/60 bg-amber-500/30 shadow-[inset_0_0_8px_rgba(245,158,11,0.5)] rounded-[4px]';
-          cellIndicator = <DirectionArrowIcon angle={90} className={`${isClassic ? 'text-amber-950/80' : 'text-amber-300 opacity-75'} w-3 h-3 select-none`} />;
+            : 'bg-amber-500/20 border-0';
+          cellIndicator = <DirectionArrowIcon angle={90} className={`${isClassic ? 'text-amber-950/80' : 'text-amber-200/85 drop-shadow'} w-3 h-3 select-none`} />;
         } else if (r === 1 && c === 8) {
           cellStyle = isClassic
             ? 'border border-amber-600 bg-amber-400 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.28)]'
-            : 'border border-amber-400 bg-amber-500/40 shadow-[0_0_12px_rgba(245,158,11,0.6)] rounded-[4px]';
+            : 'bg-amber-500/28 border border-amber-400/50 rounded-[4px]';
           cellIndicator = <StartLaunchIcon className="text-amber-50 w-3.5 h-3.5 rotate-90 select-none" />;
         }
 
@@ -3379,12 +3379,12 @@ function LudoApp() {
         if (c === 7 && r >= 9 && r <= 13) {
           cellStyle = isClassic
             ? 'border border-rose-600/80 bg-rose-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]'
-            : 'border border-rose-400/60 bg-rose-500/30 shadow-[inset_0_0_8px_rgba(244,63,94,0.5)] rounded-[4px]';
-          cellIndicator = <DirectionArrowIcon angle={-90} className={`${isClassic ? 'text-white/85' : 'text-rose-300 opacity-75'} w-3 h-3 select-none`} />;
+            : 'bg-rose-500/20 border-0';
+          cellIndicator = <DirectionArrowIcon angle={-90} className={`${isClassic ? 'text-white/85' : 'text-rose-200/85 drop-shadow'} w-3 h-3 select-none`} />;
         } else if (r === 13 && c === 6) {
           cellStyle = isClassic
             ? 'border border-rose-700 bg-rose-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]'
-            : 'border border-rose-400 bg-rose-500/40 shadow-[0_0_12px_rgba(244,63,94,0.6)] rounded-[4px]';
+            : 'bg-rose-500/28 border border-rose-400/50 rounded-[4px]';
           cellIndicator = <StartLaunchIcon className="text-rose-50 w-3.5 h-3.5 -rotate-90 select-none" />;
         }
 
@@ -3392,12 +3392,12 @@ function LudoApp() {
         if (r === 7 && c >= 9 && c <= 13) {
           cellStyle = isClassic
             ? 'border border-blue-600/80 bg-blue-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]'
-            : 'border border-cyan-400/60 bg-cyan-500/30 shadow-[inset_0_0_8px_rgba(6,182,212,0.5)] rounded-[4px]';
-          cellIndicator = <DirectionArrowIcon angle={180} className={`${isClassic ? 'text-white/85' : 'text-cyan-300 opacity-75'} w-3 h-3 select-none`} />;
+            : 'bg-cyan-500/20 border-0';
+          cellIndicator = <DirectionArrowIcon angle={180} className={`${isClassic ? 'text-white/85' : 'text-cyan-200/85 drop-shadow'} w-3 h-3 select-none`} />;
         } else if (r === 8 && c === 13) {
           cellStyle = isClassic
             ? 'border border-blue-700 bg-blue-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]'
-            : 'border border-cyan-400 bg-cyan-500/40 shadow-[0_0_12px_rgba(6,182,212,0.6)] rounded-[4px]';
+            : 'bg-cyan-500/28 border border-cyan-400/50 rounded-[4px]';
           cellIndicator = <StartLaunchIcon className="text-blue-50 w-3.5 h-3.5 rotate-180 select-none" />;
         }
 
@@ -3427,7 +3427,7 @@ function LudoApp() {
         {/* Center Home: 4 Distinct Color Quadrants (بيت القطع المنتهية) */}
         <div
           style={{ gridColumn: '7 / 10', gridRow: '7 / 10' }}
-          className={`w-[86%] h-[86%] self-center justify-self-center grid grid-cols-2 grid-rows-2 p-1 gap-1 relative z-10 rounded-xl overflow-hidden ${isClassic ? 'bg-slate-900 border border-slate-700/80' : ''}`}
+          className={`${isClassic ? 'w-[86%] h-[86%] bg-slate-900 border border-slate-700/80' : 'w-full h-full bg-slate-950/45 backdrop-blur-[1px]'} self-center justify-self-center grid grid-cols-2 grid-rows-2 p-1 gap-1 relative z-10 rounded-xl overflow-hidden`}
         >
           {/* Green Home Base (Top-Left) */}
           <div className="w-full h-full grid grid-cols-2 grid-rows-2 p-1 gap-1 rounded-xl bg-emerald-950/90 border-2 border-emerald-500/70 shadow-[inset_0_0_15px_rgba(16,185,129,0.4)]">
@@ -4026,7 +4026,7 @@ function LudoApp() {
       alignCornerClass = 'self-end justify-self-end';
     }
 
-    const isSpace = selectedBoardSkin === 'space';
+    const isSpace = selectedBoardSkin !== 'classic';
     const colorConfig = {
       green: {
         bg: isSpace ? 'bg-emerald-950/45' : 'bg-emerald-600',
@@ -4081,7 +4081,7 @@ function LudoApp() {
       <div
         key={`corner-${baseColor}`}
         style={gridStyle}
-        className={`w-[96%] h-[96%] ${alignCornerClass} min-w-0 min-h-0 box-border relative rounded-xl sm:rounded-2xl ${colorConfig.bg} border-2 ${colorConfig.border} ${colorConfig.glow} p-1 sm:p-1.5 flex flex-col justify-between overflow-hidden select-none ${
+        className={`${isSpace ? 'w-full h-full' : 'w-[96%] h-[96%]'} ${alignCornerClass} min-w-0 min-h-0 box-border relative rounded-xl sm:rounded-2xl ${colorConfig.bg} ${isSpace ? 'backdrop-blur-[2px]' : ''} border-2 ${colorConfig.border} ${colorConfig.glow} p-1 sm:p-1.5 flex flex-col justify-between overflow-hidden select-none ${
           isTurn ? 'ring-2 ring-inset ring-amber-300 z-20' : 'z-10'
         }`}
       >
@@ -4992,8 +4992,8 @@ function LudoApp() {
           >
             {/* Bottom Layer: Unified 15x15 Board Grid with tight gaps so track squares stay true 1:1 squares */}
             <div
-              className={`w-full h-full grid gap-[1px] p-[1px] rounded-[14px] overflow-hidden ${
-                selectedBoardSkin === 'classic' ? 'bg-slate-200' : 'bg-slate-950'
+              className={`w-full h-full grid rounded-[14px] overflow-hidden ${
+                selectedBoardSkin === 'classic' ? 'gap-[1px] p-[1px] bg-slate-200' : 'gap-0 p-0 bg-slate-950'
               }`}
               style={{
                 gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
