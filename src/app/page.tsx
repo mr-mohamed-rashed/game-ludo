@@ -2413,21 +2413,36 @@ function LudoApp() {
 
           setMovingBomb({ r: bAbs.r, c: bAbs.c, icon: bombIcon, key: Date.now() });
 
-          const enemyHit = tokensRef.current.some((t) => {
-            if (t.color === shooterColor || t.position < 0 || t.position > 50) return false;
-            const tPos = getAbsolutePosition(t.color, t.position);
-            return tPos?.r === bAbs.r && tPos?.c === bAbs.c;
-          });
+          const pathIdx = (START_INDICES[shooterColor] + checkPos) % 52;
+          const isProtectedCell = SAFE_CELLS.includes(pathIdx);
 
-          if (enemyHit) {
+          const vulnerableColors = new Set<PlayerColor>();
+          if (!isProtectedCell) {
+            const oppByColor: Record<string, Token[]> = {};
+            tokensRef.current.forEach((t) => {
+              if (t.color !== shooterColor && t.position >= 0 && t.position <= 50) {
+                const tPos = getAbsolutePosition(t.color, t.position);
+                if (tPos?.r === bAbs.r && tPos?.c === bAbs.c) {
+                  if (!oppByColor[t.color]) oppByColor[t.color] = [];
+                  oppByColor[t.color].push(t);
+                }
+              }
+            });
+            Object.entries(oppByColor).forEach(([col, grp]) => {
+              // Only single unstacked enemy tokens are vulnerable; 2+ in one square are protected
+              if (grp.length === 1) {
+                vulnerableColors.add(col as PlayerColor);
+              }
+            });
+          }
+
+          if (vulnerableColors.size > 0) {
             setTimeout(() => {
-              let hits = 0;
               setTokens((prev) =>
                 prev.map((t) => {
-                  if (t.color !== shooterColor && t.position >= 0 && t.position <= 50) {
+                  if (vulnerableColors.has(t.color) && t.position >= 0 && t.position <= 50) {
                     const tPos = getAbsolutePosition(t.color, t.position);
                     if (tPos?.r === bAbs.r && tPos?.c === bAbs.c) {
-                      hits += 1;
                       return { ...t, position: -1 };
                     }
                   }
