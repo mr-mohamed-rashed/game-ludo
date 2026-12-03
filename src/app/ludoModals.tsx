@@ -1084,13 +1084,14 @@ export function StoreModal({
                 >
                   {/* Live mini 5-pip die preview */}
                   <div
-                    className={`w-11 h-11 rounded-[8px] border-b-[3px] border-r-[3px] shadow-md p-1.5 grid grid-cols-3 grid-rows-3 justify-items-center items-center ${skin.faceCls}`}
+                    className={`relative w-12 h-12 rounded-[9px] border-b-[3px] border-r-[3px] shadow-md p-1.5 grid grid-cols-3 grid-rows-3 justify-items-center items-center overflow-hidden ${skin.faceCls}`}
                   >
-                    <div className={`w-2 h-2 rounded-full col-start-1 row-start-1 ${skin.pipCls}`} />
-                    <div className={`w-2 h-2 rounded-full col-start-3 row-start-1 ${skin.pipCls}`} />
-                    <div className={`w-2 h-2 rounded-full col-start-2 row-start-2 ${skin.onePipCls}`} />
-                    <div className={`w-2 h-2 rounded-full col-start-1 row-start-3 ${skin.pipCls}`} />
-                    <div className={`w-2 h-2 rounded-full col-start-3 row-start-3 ${skin.pipCls}`} />
+                    <div className={`absolute inset-0 bg-gradient-to-br pointer-events-none ${skin.sheenCls}`} />
+                    <div className={`w-2 h-2 col-start-1 row-start-1 relative z-10 ${skin.pipShapeCls} ${skin.pipCls}`} />
+                    <div className={`w-2 h-2 col-start-3 row-start-1 relative z-10 ${skin.pipShapeCls} ${skin.pipCls}`} />
+                    <div className={`w-2.5 h-2.5 col-start-2 row-start-2 relative z-10 ${skin.pipShapeCls} ${skin.onePipCls}`} />
+                    <div className={`w-2 h-2 col-start-1 row-start-3 relative z-10 ${skin.pipShapeCls} ${skin.pipCls}`} />
+                    <div className={`w-2 h-2 col-start-3 row-start-3 relative z-10 ${skin.pipShapeCls} ${skin.pipCls}`} />
                   </div>
 
                   <div className="text-center">

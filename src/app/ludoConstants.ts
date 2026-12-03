@@ -18,6 +18,8 @@ export interface DiceSkinData {
   faceCls: string;
   pipCls: string;
   onePipCls: string;
+  pipShapeCls: string;
+  sheenCls: string;
 }
 
 export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
@@ -58,39 +60,47 @@ export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
 export const DICE_SKINS: Record<DiceTheme, DiceSkinData> = {
   classic: {
     id: 'classic',
-    nameAr: 'النرد الكلاسيكي',
+    nameAr: 'العاجي الكلاسيكي',
     nameEn: 'Classic Ivory',
     price: 0,
     faceCls: 'bg-gradient-to-br from-white via-slate-50 to-slate-200 border border-slate-300 border-b-slate-400/90 border-r-slate-300/90',
-    pipCls: 'bg-slate-900',
-    onePipCls: 'bg-rose-600',
+    pipCls: 'bg-slate-900 shadow-[inset_0_1px_1.5px_rgba(0,0,0,0.8)]',
+    onePipCls: 'bg-gradient-to-br from-rose-500 to-rose-700 shadow-[inset_0_1px_2px_rgba(0,0,0,0.5)]',
+    pipShapeCls: 'rounded-full',
+    sheenCls: 'from-white/50 to-transparent',
   },
   gold: {
     id: 'gold',
-    nameAr: 'النرد الذهبي الملكي',
-    nameEn: 'Royal Gold',
+    nameAr: 'الذهب الملكي المرصّع',
+    nameEn: 'Royal Crown Gold',
     price: 200,
-    faceCls: 'bg-gradient-to-br from-amber-200 via-yellow-400 to-amber-600 border border-amber-200 border-b-amber-800 border-r-amber-700',
-    pipCls: 'bg-amber-950',
-    onePipCls: 'bg-rose-700',
+    faceCls: 'bg-[linear-gradient(135deg,#fef9c3_0%,#facc15_38%,#d97706_78%,#92400e_100%)] border border-amber-200 border-b-amber-900 border-r-amber-800 shadow-[0_0_12px_rgba(251,191,36,0.45),inset_0_1px_3px_rgba(255,255,255,0.7)]',
+    pipCls: 'bg-gradient-to-br from-amber-950 to-black ring-1 ring-amber-200/60 shadow-[inset_0_1px_2px_rgba(0,0,0,0.9)]',
+    onePipCls: 'bg-gradient-to-br from-emerald-400 via-emerald-600 to-emerald-900 ring-1 ring-amber-200 shadow-[0_0_6px_rgba(16,185,129,0.8)]',
+    pipShapeCls: 'rounded-full',
+    sheenCls: 'from-white/60 via-amber-100/20 to-transparent',
   },
   neon: {
     id: 'neon',
-    nameAr: 'نرد السايبر نيون',
-    nameEn: 'Cyber Neon',
+    nameAr: 'كريستال السايبر نيون',
+    nameEn: 'Cyber Neon Crystal',
     price: 350,
-    faceCls: 'bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 border border-cyan-400 border-b-cyan-600 border-r-cyan-500 shadow-[0_0_10px_rgba(34,211,238,0.45)]',
-    pipCls: 'bg-cyan-300 shadow-[0_0_4px_rgba(103,232,249,0.9)]',
-    onePipCls: 'bg-fuchsia-400 shadow-[0_0_6px_rgba(232,121,249,0.9)]',
+    faceCls: 'bg-[radial-gradient(circle_at_28%_22%,#1e1b4b_0%,#090d1a_82%)] border border-cyan-400 border-b-cyan-600 border-r-cyan-500 shadow-[0_0_14px_rgba(34,211,238,0.6),inset_0_0_8px_rgba(34,211,238,0.3)]',
+    pipCls: 'bg-gradient-to-br from-cyan-200 via-cyan-400 to-sky-500 shadow-[0_0_6px_#22d3ee,0_0_10px_rgba(34,211,238,0.7)]',
+    onePipCls: 'bg-gradient-to-br from-fuchsia-300 via-fuchsia-500 to-purple-700 shadow-[0_0_8px_#e879f9]',
+    pipShapeCls: 'rounded-[1.5px] rotate-45',
+    sheenCls: 'from-cyan-300/25 via-transparent to-fuchsia-500/15',
   },
   obsidian: {
     id: 'obsidian',
-    nameAr: 'النرد الأسود والذهب',
-    nameEn: 'Obsidian & Gold',
+    nameAr: 'الأوبسيديان والماس',
+    nameEn: 'Obsidian Diamond',
     price: 500,
-    faceCls: 'bg-gradient-to-br from-zinc-800 via-neutral-900 to-black border border-amber-400/80 border-b-amber-700 border-r-amber-600',
-    pipCls: 'bg-amber-400',
-    onePipCls: 'bg-amber-300',
+    faceCls: 'bg-[linear-gradient(145deg,#27272a_0%,#09090b_58%,#18181b_100%)] border border-amber-400/90 border-b-amber-700 border-r-amber-600 shadow-[0_0_14px_rgba(251,191,36,0.38),inset_0_1px_3px_rgba(255,255,255,0.22)]',
+    pipCls: 'bg-gradient-to-br from-amber-100 via-yellow-400 to-amber-600 ring-1 ring-amber-200/70 shadow-[0_0_5px_rgba(251,191,36,0.75)]',
+    onePipCls: 'bg-gradient-to-br from-rose-400 via-rose-600 to-rose-900 ring-1 ring-amber-300 shadow-[0_0_8px_rgba(244,63,94,0.85)]',
+    pipShapeCls: 'rounded-[2px] rotate-45',
+    sheenCls: 'from-amber-200/25 via-transparent to-black/30',
   },
 };
 

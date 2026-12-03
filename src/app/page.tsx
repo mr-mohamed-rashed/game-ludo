@@ -4131,50 +4131,51 @@ function LudoApp() {
           </div>
         ) : (
           <div
-            className={`w-[32px] h-[32px] rounded-[7px] border-b-[3px] border-r-[3px] shadow-md p-1 grid grid-cols-3 grid-rows-3 justify-items-center items-center ${dSkin.faceCls}`}
+            className={`relative w-[32px] h-[32px] rounded-[7px] border-b-[3px] border-r-[3px] shadow-md p-1 grid grid-cols-3 grid-rows-3 justify-items-center items-center overflow-hidden ${dSkin.faceCls}`}
             style={{ transform: 'rotateX(-8deg) rotateY(10deg)' }}
           >
+            <div className={`absolute inset-0 bg-gradient-to-br pointer-events-none ${dSkin.sheenCls}`} />
             {val === 1 && (
-              <div className={`w-3.5 h-3.5 rounded-full col-start-2 row-start-2 shadow-inner ${dSkin.onePipCls}`} />
+              <div className={`w-3.5 h-3.5 col-start-2 row-start-2 relative z-10 ${dSkin.pipShapeCls} ${dSkin.onePipCls}`} />
             )}
             {val === 2 && (
               <>
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-1 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-3 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
               </>
             )}
             {val === 3 && (
               <>
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-2 row-start-2 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-1 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-2 row-start-2 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-3 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
               </>
             )}
             {val === 4 && (
               <>
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-1 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-3 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-1 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-1 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-3 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-3 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
               </>
             )}
             {val === 5 && (
               <>
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-1 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-2 row-start-2 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-3 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-1 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-1 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-2 row-start-2 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-3 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-3 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
               </>
             )}
             {val === 6 && (
               <>
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-1 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-2 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-2 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-3 ${dSkin.pipCls}`} />
-                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-1 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-1 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-2 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-2 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-1 row-start-3 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 col-start-3 row-start-3 relative z-10 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
               </>
             )}
           </div>
