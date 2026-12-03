@@ -3510,6 +3510,8 @@ function LudoApp() {
   const staticTrackCells = useMemo(() => {
     const isClassic = selectedBoardSkin === 'classic';
     const isIllustrated = selectedBoardSkin === 'underwater' || selectedBoardSkin === 'space' || selectedBoardSkin === 'ancient';
+    const customCssSkin = !isClassic && !isIllustrated ? BOARD_SKINS[selectedBoardSkin] : null;
+    const isCssThemed = isClassic || !!customCssSkin;
     const cells = [];
     for (let r = 0; r < 15; r++) {
       for (let c = 0; c < 15; c++) {
@@ -3524,7 +3526,9 @@ function LudoApp() {
         }
 
         // PATH CELL STYLING (Unified clean 15x15 bottom board layer; completely transparent on illustrated skins)
-        let cellStyle = isClassic
+        let cellStyle = customCssSkin?.cellCls
+          ? customCssSkin.cellCls
+          : isClassic
           ? 'border border-slate-300 bg-white rounded-[4px] shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]'
           : isIllustrated
           ? 'bg-transparent border-0'
@@ -3534,7 +3538,9 @@ function LudoApp() {
         if (!isIllustrated) {
           const isSafeCell = (r === 6 && c === 12) || (r === 8 && c === 2) || (r === 2 && c === 6) || (r === 12 && c === 8);
           if (isSafeCell) {
-            cellStyle = 'border border-amber-400 bg-amber-50 rounded-[4px] shadow-[inset_0_0_8px_rgba(245,158,11,0.22)]';
+            cellStyle = isCssThemed && !isClassic
+              ? 'border border-amber-400/70 bg-amber-400/20 rounded-[4px] shadow-[inset_0_0_8px_rgba(245,158,11,0.25)]'
+              : 'border border-amber-400 bg-amber-50 rounded-[4px] shadow-[inset_0_0_8px_rgba(245,158,11,0.22)]';
             cellIndicator = <StarShieldIcon className="text-amber-500 w-3.5 h-3.5 select-none" />;
           }
 
@@ -4243,7 +4249,7 @@ function LudoApp() {
       alignCornerClass = 'self-end justify-self-end';
     }
 
-    const isSpace = selectedBoardSkin !== 'classic';
+    const isSpace = selectedBoardSkin === 'space' || selectedBoardSkin === 'underwater' || selectedBoardSkin === 'ancient';
     const colorConfig = {
       green: {
         bg: isSpace ? 'bg-emerald-950/45' : 'bg-emerald-600',
@@ -5220,12 +5226,17 @@ function LudoApp() {
             {/* Bottom Layer: Unified 15x15 Board Grid with tight gaps so track squares stay true 1:1 squares */}
             <div
               className={`w-full h-full grid rounded-[14px] overflow-hidden ${
-                selectedBoardSkin === 'classic' ? 'gap-[1px] p-[1px] bg-slate-200' : 'gap-0 p-0 bg-slate-950'
+                selectedBoardSkin === 'classic'
+                  ? 'gap-[1px] p-[1px] bg-slate-200'
+                  : BOARD_SKINS[selectedBoardSkin]?.boardBgCls
+                  ? `gap-[1px] p-[2px] ${BOARD_SKINS[selectedBoardSkin].boardBgCls}`
+                  : 'gap-0 p-0 bg-slate-950'
               }`}
               style={{
                 gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
                 gridTemplateRows: 'repeat(15, minmax(0, 1fr))',
-                ...(selectedBoardSkin !== 'classic' && BOARD_SKINS[selectedBoardSkin]?.image
+                ...(BOARD_SKINS[selectedBoardSkin]?.image &&
+                (selectedBoardSkin === 'space' || selectedBoardSkin === 'underwater' || selectedBoardSkin === 'ancient')
                   ? {
                       backgroundImage: `url('${BOARD_SKINS[selectedBoardSkin].image}')`,
                       backgroundSize: '100% 100%',
@@ -5312,7 +5323,16 @@ function LudoApp() {
                               : 'bg-slate-900/70 border-slate-800 text-slate-400'
                           } ${canAccessSettings ? 'cursor-pointer hover:border-amber-400/60' : 'opacity-80 cursor-default'}`}
                         >
-                          <img src={skin.image} alt={skin.nameEn} className="w-full h-7 sm:h-9 rounded-lg object-cover border border-white/10" />
+                          {skin.image ? (
+                            <img src={skin.image} alt={skin.nameEn} className="w-full h-7 sm:h-9 rounded-lg object-cover border border-white/10" />
+                          ) : (
+                            <div
+                              className="w-full h-7 sm:h-9 rounded-lg border border-white/15 flex items-center justify-center text-xs"
+                              style={{ background: skin.previewGradient }}
+                            >
+                              {skin.icon}
+                            </div>
+                          )}
                           <span className="text-[8px] sm:text-[9px] font-black truncate w-full text-center">
                             {skin.icon} {lang === 'ar' ? skin.nameAr.split(' ')[0] : skin.nameEn.split(' ')[0]}
                           </span>

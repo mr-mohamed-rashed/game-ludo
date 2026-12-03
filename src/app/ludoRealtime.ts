@@ -1,4 +1,5 @@
 import { createClient, SupabaseClient, RealtimeChannel } from '@supabase/supabase-js';
+import type { BoardTheme } from './ludoConstants';
 
 export type LudoTurnColor = 'blue' | 'green' | 'yellow' | 'red';
 
@@ -72,7 +73,7 @@ export type LudoRoomEvent =
       playerCount: number;
       piecesCount: number;
       winRule: 'first' | 'all';
-      boardSkin?: 'classic' | 'underwater' | 'space' | 'ancient';
+      boardSkin?: BoardTheme;
       activeColors: LudoTurnColor[];
       seatAssignments: Partial<Record<LudoTurnColor, { id: string; username: string; avatar: string; isHuman: boolean }>>;
     }
@@ -88,7 +89,7 @@ export type LudoRoomEvent =
   | {
       type: 'room_config';
       senderId: string;
-      boardSkin: 'classic' | 'underwater' | 'space' | 'ancient';
+      boardSkin: BoardTheme;
       playerCount: number;
       piecesCount: number;
       winRule: 'first' | 'all';

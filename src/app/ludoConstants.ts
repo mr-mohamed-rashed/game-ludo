@@ -1,4 +1,12 @@
-export type BoardTheme = 'classic' | 'underwater' | 'space' | 'ancient';
+export type BoardTheme =
+  | 'classic'
+  | 'emerald_felt'
+  | 'royal_wood'
+  | 'midnight_gold'
+  | 'neon_grid'
+  | 'space'
+  | 'underwater'
+  | 'ancient';
 export type DiceTheme = 'classic' | 'gold' | 'neon' | 'obsidian';
 
 export interface BoardSkinData {
@@ -8,6 +16,9 @@ export interface BoardSkinData {
   image: string;
   icon: string;
   price: number;
+  previewGradient?: string;
+  boardBgCls?: string;
+  cellCls?: string;
 }
 
 export interface DiceSkinData {
@@ -31,13 +42,57 @@ export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
     icon: '🎨',
     price: 0,
   },
+  emerald_felt: {
+    id: 'emerald_felt',
+    nameAr: 'الزمرد المخملي',
+    nameEn: 'Emerald Casino Felt',
+    image: '',
+    icon: '💎',
+    price: 100,
+    previewGradient: 'radial-gradient(circle, #065f46 0%, #022c22 100%)',
+    boardBgCls: 'bg-[#064e3b] border-2 border-amber-400/70',
+    cellCls: 'border border-amber-300/40 bg-[#ecfdf5] rounded-[4px] shadow-[inset_0_1px_2px_rgba(6,78,59,0.15)]',
+  },
+  royal_wood: {
+    id: 'royal_wood',
+    nameAr: 'خشب الماهوجني الملكي',
+    nameEn: 'Royal Mahogany Wood',
+    image: '',
+    icon: '🪵',
+    price: 180,
+    previewGradient: 'linear-gradient(135deg, #78350f 0%, #451a03 55%, #290e02 100%)',
+    boardBgCls: 'bg-[#451a03] border-2 border-amber-500/70',
+    cellCls: 'border border-amber-700/45 bg-[#fef3c7] rounded-[4px] shadow-[inset_0_1px_2px_rgba(69,26,3,0.18)]',
+  },
+  midnight_gold: {
+    id: 'midnight_gold',
+    nameAr: 'الليل الملكي والذهب',
+    nameEn: 'Midnight & Gold',
+    image: '',
+    icon: '🌙',
+    price: 260,
+    previewGradient: 'radial-gradient(circle, #1e293b 0%, #020617 100%)',
+    boardBgCls: 'bg-[#0f172a] border-2 border-amber-400/80',
+    cellCls: 'border border-amber-400/45 bg-slate-800/95 rounded-[4px] shadow-[inset_0_0_5px_rgba(251,191,36,0.15)]',
+  },
+  neon_grid: {
+    id: 'neon_grid',
+    nameAr: 'شبكة السايبر نيون',
+    nameEn: 'Cyber Neon Grid',
+    image: '',
+    icon: '⚡',
+    price: 350,
+    previewGradient: 'linear-gradient(135deg, #1e1b4b 0%, #090d16 60%, #0f172a 100%)',
+    boardBgCls: 'bg-[#090d1a] border-2 border-cyan-400/80 shadow-[0_0_16px_rgba(34,211,238,0.3)]',
+    cellCls: 'border border-cyan-400/45 bg-slate-950/90 rounded-[4px] shadow-[inset_0_0_6px_rgba(34,211,238,0.18)]',
+  },
   space: {
     id: 'space',
     nameAr: 'مجرة الكواكب والفضاء',
     nameEn: 'Cosmic Galaxy & Planets',
     image: '/space_board.png',
     icon: '🪐',
-    price: 250,
+    price: 500,
   },
   underwater: {
     id: 'underwater',
@@ -45,7 +100,7 @@ export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
     nameEn: 'Underwater Ocean',
     image: '/board_skin_underwater.jpg',
     icon: '🌊',
-    price: 350,
+    price: 750,
   },
   ancient: {
     id: 'ancient',
@@ -53,7 +108,7 @@ export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
     nameEn: 'Ancient Pharaonic Egypt',
     image: '/board_skin_pharaonic.jpg',
     icon: '🏺',
-    price: 500,
+    price: 1000,
   },
 };
 

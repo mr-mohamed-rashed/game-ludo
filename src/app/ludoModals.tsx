@@ -1137,11 +1137,30 @@ export function StoreModal({
                       : 'bg-slate-900/70 border-slate-800'
                   }`}
                 >
-                  <img
-                    src={skin.image}
-                    alt={skin.nameEn}
-                    className="w-full h-20 rounded-xl object-cover border border-white/15"
-                  />
+                  {skin.image ? (
+                    <img
+                      src={skin.image}
+                      alt={skin.nameEn}
+                      className="w-full h-20 rounded-xl object-cover border border-white/15"
+                    />
+                  ) : (
+                    <div
+                      className="w-full h-20 rounded-xl border border-amber-400/40 relative overflow-hidden flex items-center justify-center shadow-inner"
+                      style={{ background: skin.previewGradient }}
+                    >
+                      <div className="grid grid-cols-3 grid-rows-3 w-14 h-14 gap-0.5 p-1 bg-black/25 rounded-lg border border-white/15">
+                        <div className="bg-emerald-500 rounded-[2px]" />
+                        <div className="bg-white/70 rounded-[2px]" />
+                        <div className="bg-amber-400 rounded-[2px]" />
+                        <div className="bg-white/70 rounded-[2px]" />
+                        <div className="bg-amber-300/80 rounded-full" />
+                        <div className="bg-white/70 rounded-[2px]" />
+                        <div className="bg-rose-500 rounded-[2px]" />
+                        <div className="bg-white/70 rounded-[2px]" />
+                        <div className="bg-blue-500 rounded-[2px]" />
+                      </div>
+                    </div>
+                  )}
 
                   <div className="text-center w-full">
                     <p className="text-[11px] font-black text-white truncate">

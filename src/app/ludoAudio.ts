@@ -314,7 +314,7 @@ export function playVictorySound(isMuted: boolean) {
  */
 export function playWarThemeSound(
   kind: 'mine' | 'portal' | 'bomb' | 'six',
-  skin: 'classic' | 'space' | 'underwater' | 'ancient',
+  skin: string,
   isMuted: boolean
 ) {
   try {
