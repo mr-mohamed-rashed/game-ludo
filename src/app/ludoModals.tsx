@@ -2,7 +2,7 @@
 
 import React from 'react';
 import { PlayerColor } from './ludoUtils';
-import { BOARD_SKINS, BoardTheme, GIFTS_LIST, GiftItem, H2HRecord } from './ludoConstants';
+import { BOARD_SKINS, BoardTheme, DICE_SKINS, DiceTheme, GIFTS_LIST, GiftItem, H2HRecord } from './ludoConstants';
 import {
   CoinGoldIcon,
   CrownIcon,
@@ -968,6 +968,211 @@ export function RoomQuestsModal({
             );
           })}
         </div>
+      </div>
+    </div>
+  );
+}
+
+export function StoreModal({
+  lang,
+  open,
+  onClose,
+  activeTab,
+  setActiveTab,
+  playerCoins,
+  selectedBoardSkin,
+  unlockedBoards,
+  onSelectOrBuyBoard,
+  selectedDiceSkin,
+  unlockedDice,
+  onSelectOrBuyDice,
+}: {
+  lang: string;
+  open: boolean;
+  onClose: () => void;
+  activeTab: 'dice' | 'board';
+  setActiveTab: (t: 'dice' | 'board') => void;
+  playerCoins: number;
+  selectedBoardSkin: BoardTheme;
+  unlockedBoards: BoardTheme[];
+  onSelectOrBuyBoard: (theme: BoardTheme) => void;
+  selectedDiceSkin: DiceTheme;
+  unlockedDice: DiceTheme[];
+  onSelectOrBuyDice: (theme: DiceTheme) => void;
+}) {
+  if (!open) return null;
+
+  return (
+    <div
+      onClick={onClose}
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 animate-fadeIn"
+    >
+      <div
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md bg-slate-950 border-2 border-amber-500/50 rounded-3xl p-4 sm:p-5 shadow-2xl relative flex flex-col gap-3 max-h-[88vh] overflow-y-auto no-scrollbar"
+      >
+        <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
+          <div className="flex items-center gap-2">
+            <span className="text-xl">🛒</span>
+            <div>
+              <h3 className="text-sm font-black text-amber-400">
+                {lang === 'ar' ? 'متجر اللودو' : 'Ludo Store'}
+              </h3>
+              <p className="text-[10px] text-slate-400">
+                {lang === 'ar' ? 'اختر أو اشترِ أشكال النرد والبورد' : 'Buy & equip Dice and Board skins'}
+              </p>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <span className="text-xs font-black text-amber-400 bg-amber-500/15 px-2.5 py-1 rounded-full border border-amber-500/30 flex items-center gap-1">
+              <CoinGoldIcon className="w-3.5 h-3.5" />
+              <span>{playerCoins}</span>
+            </span>
+            <button
+              type="button"
+              onClick={onClose}
+              className="w-7 h-7 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold transition-colors cursor-pointer"
+            >
+              ✕
+            </button>
+          </div>
+        </div>
+
+        {/* 2 Tabs: Dice & Board */}
+        <div className="grid grid-cols-2 gap-2 p-1 bg-slate-900/80 rounded-xl border border-slate-800 text-xs font-black">
+          <button
+            type="button"
+            onClick={() => setActiveTab('dice')}
+            className={`py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              activeTab === 'dice'
+                ? 'bg-gradient-to-r from-amber-500 to-yellow-500 text-slate-950 shadow'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <span>🎲</span>
+            <span>{lang === 'ar' ? 'النرد' : 'Dice'}</span>
+          </button>
+          <button
+            type="button"
+            onClick={() => setActiveTab('board')}
+            className={`py-2 rounded-lg transition-all cursor-pointer flex items-center justify-center gap-1.5 ${
+              activeTab === 'board'
+                ? 'bg-gradient-to-r from-emerald-500 to-teal-500 text-slate-950 shadow'
+                : 'text-slate-400 hover:text-white'
+            }`}
+          >
+            <span>🎨</span>
+            <span>{lang === 'ar' ? 'البورد' : 'Boards'}</span>
+          </button>
+        </div>
+
+        {activeTab === 'dice' ? (
+          <div className="grid grid-cols-2 gap-2.5">
+            {(Object.keys(DICE_SKINS) as DiceTheme[]).map((diceKey) => {
+              const skin = DICE_SKINS[diceKey];
+              const isOwned = unlockedDice.includes(diceKey) || skin.price === 0;
+              const isEquipped = selectedDiceSkin === diceKey;
+              return (
+                <div
+                  key={diceKey}
+                  className={`p-3 rounded-2xl border flex flex-col items-center justify-between gap-2.5 transition-all ${
+                    isEquipped
+                      ? 'bg-amber-500/15 border-amber-400 ring-1 ring-amber-400/60'
+                      : 'bg-slate-900/70 border-slate-800'
+                  }`}
+                >
+                  {/* Live mini 5-pip die preview */}
+                  <div
+                    className={`w-11 h-11 rounded-[8px] border-b-[3px] border-r-[3px] shadow-md p-1.5 grid grid-cols-3 grid-rows-3 justify-items-center items-center ${skin.faceCls}`}
+                  >
+                    <div className={`w-2 h-2 rounded-full col-start-1 row-start-1 ${skin.pipCls}`} />
+                    <div className={`w-2 h-2 rounded-full col-start-3 row-start-1 ${skin.pipCls}`} />
+                    <div className={`w-2 h-2 rounded-full col-start-2 row-start-2 ${skin.onePipCls}`} />
+                    <div className={`w-2 h-2 rounded-full col-start-1 row-start-3 ${skin.pipCls}`} />
+                    <div className={`w-2 h-2 rounded-full col-start-3 row-start-3 ${skin.pipCls}`} />
+                  </div>
+
+                  <div className="text-center">
+                    <p className="text-xs font-black text-white">{lang === 'ar' ? skin.nameAr : skin.nameEn}</p>
+                    <p className="text-[10px] text-amber-400 font-bold mt-0.5">
+                      {skin.price === 0 ? (lang === 'ar' ? 'مجاني' : 'Free') : `${skin.price} 🪙`}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectOrBuyDice(diceKey)}
+                    className={`w-full py-1.5 rounded-xl text-[11px] font-black cursor-pointer transition-all active:scale-95 ${
+                      isEquipped
+                        ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-300'
+                        : isOwned
+                        ? 'bg-slate-800 hover:bg-slate-700 text-white border border-white/15'
+                        : 'bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 shadow'
+                    }`}
+                  >
+                    {isEquipped
+                      ? (lang === 'ar' ? 'مُفعّل ✓' : 'Equipped ✓')
+                      : isOwned
+                      ? (lang === 'ar' ? 'تطبيق' : 'Equip')
+                      : (lang === 'ar' ? `شراء (${skin.price} 🪙)` : `Buy (${skin.price} 🪙)`)}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        ) : (
+          <div className="grid grid-cols-2 gap-2.5">
+            {(Object.keys(BOARD_SKINS) as BoardTheme[]).map((boardKey) => {
+              const skin = BOARD_SKINS[boardKey];
+              const isOwned = unlockedBoards.includes(boardKey) || skin.price === 0;
+              const isEquipped = selectedBoardSkin === boardKey;
+              return (
+                <div
+                  key={boardKey}
+                  className={`p-2.5 rounded-2xl border flex flex-col items-center justify-between gap-2 transition-all ${
+                    isEquipped
+                      ? 'bg-emerald-500/15 border-emerald-400 ring-1 ring-emerald-400/60'
+                      : 'bg-slate-900/70 border-slate-800'
+                  }`}
+                >
+                  <img
+                    src={skin.image}
+                    alt={skin.nameEn}
+                    className="w-full h-20 rounded-xl object-cover border border-white/15"
+                  />
+
+                  <div className="text-center w-full">
+                    <p className="text-[11px] font-black text-white truncate">
+                      {skin.icon} {lang === 'ar' ? skin.nameAr : skin.nameEn}
+                    </p>
+                    <p className="text-[10px] text-amber-400 font-bold mt-0.5">
+                      {skin.price === 0 ? (lang === 'ar' ? 'مجاني' : 'Free') : `${skin.price} 🪙`}
+                    </p>
+                  </div>
+
+                  <button
+                    type="button"
+                    onClick={() => onSelectOrBuyBoard(boardKey)}
+                    className={`w-full py-1.5 rounded-xl text-[11px] font-black cursor-pointer transition-all active:scale-95 ${
+                      isEquipped
+                        ? 'bg-emerald-500/25 border border-emerald-400 text-emerald-300'
+                        : isOwned
+                        ? 'bg-slate-800 hover:bg-slate-700 text-white border border-white/15'
+                        : 'bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 shadow'
+                    }`}
+                  >
+                    {isEquipped
+                      ? (lang === 'ar' ? 'مُفعّل ✓' : 'Equipped ✓')
+                      : isOwned
+                      ? (lang === 'ar' ? 'تطبيق' : 'Equip')
+                      : (lang === 'ar' ? `شراء (${skin.price} 🪙)` : `Buy (${skin.price} 🪙)`)}
+                  </button>
+                </div>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );

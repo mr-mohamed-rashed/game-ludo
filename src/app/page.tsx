@@ -34,6 +34,8 @@ import {
   ROOM_WALLPAPERS,
   getRoomWallpaper,
   RoomWallpaper,
+  DICE_SKINS,
+  DiceTheme,
 } from './ludoConstants';
 import { MythicSplashScreenIntro } from './ludoSplashIntro';
 import {
@@ -61,6 +63,7 @@ import {
   ExitConfirmModal,
   SettingsModal,
   RoomQuestsModal,
+  StoreModal,
 } from './ludoModals';
 import {
   joinLudoRoomRealtime,
@@ -142,7 +145,49 @@ function LudoApp() {
     return 'classic';
   });
 
+  const [showStoreModal, setShowStoreModal] = useState<boolean>(false);
+  const [storeTab, setStoreTab] = useState<'dice' | 'board'>('board');
+  const [unlockedBoards, setUnlockedBoards] = useState<BoardTheme[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('ludo_unlocked_boards');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return Array.from(new Set(['classic', ...parsed])) as BoardTheme[];
+        }
+      } catch {}
+    }
+    return ['classic'];
+  });
+  const [unlockedDice, setUnlockedDice] = useState<DiceTheme[]>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const raw = localStorage.getItem('ludo_unlocked_dice');
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return Array.from(new Set(['classic', ...parsed])) as DiceTheme[];
+        }
+      } catch {}
+    }
+    return ['classic'];
+  });
+  const [selectedDiceSkin, setSelectedDiceSkin] = useState<DiceTheme>(() => {
+    if (typeof window !== 'undefined') {
+      try {
+        const saved = localStorage.getItem('ludo_dice_theme') as DiceTheme;
+        if (saved && ['classic', 'gold', 'neon', 'obsidian'].includes(saved)) return saved;
+      } catch {}
+    }
+    return 'classic';
+  });
+
   const handleSelectTheme = (themeKey: BoardTheme) => {
+    const price = BOARD_SKINS[themeKey]?.price ?? 0;
+    if (price > 0 && !unlockedBoards.includes(themeKey)) {
+      setStoreTab('board');
+      setShowStoreModal(true);
+      return;
+    }
     setSelectedBoardSkin(themeKey);
     try {
       localStorage.setItem('ludo_board_theme', themeKey);
@@ -157,6 +202,88 @@ function LudoApp() {
         winRule,
       });
     }
+  };
+
+  const handleSelectOrBuyBoard = (themeKey: BoardTheme) => {
+    const skin = BOARD_SKINS[themeKey];
+    const isOwned = unlockedBoards.includes(themeKey) || skin.price === 0;
+    if (!isOwned) {
+      if (playerCoins < skin.price) {
+        setStatusMessage(
+          lang === 'ar'
+            ? `⚠️ رصيدك غير كافٍ! تحتاج ${skin.price} 🪙 لشراء "${skin.nameAr}".`
+            : `⚠️ Not enough coins! Need ${skin.price} 🪙 for "${skin.nameEn}".`
+        );
+        return;
+      }
+      const nextCoins = playerCoins - skin.price;
+      setPlayerCoins(nextCoins);
+      const nextUnlocked = Array.from(new Set([...unlockedBoards, themeKey])) as BoardTheme[];
+      setUnlockedBoards(nextUnlocked);
+      try {
+        localStorage.setItem('ludo_coins_balance', nextCoins.toString());
+        localStorage.setItem('ludo_unlocked_boards', JSON.stringify(nextUnlocked));
+      } catch {}
+      void syncLudoEconomyToServer({
+        userId: userProfile?.id,
+        newCoins: nextCoins,
+        deltaCoins: -skin.price,
+      });
+      playSuccessSound();
+    }
+    setSelectedBoardSkin(themeKey);
+    try {
+      localStorage.setItem('ludo_board_theme', themeKey);
+    } catch {}
+    if (canAccessSettings && isRealtimeConnected) {
+      void roomRealtimeRef.current?.sendEvent({
+        type: 'room_config',
+        senderId: userProfile?.id || 'host',
+        boardSkin: themeKey,
+        playerCount,
+        piecesCount: pieceCount,
+        winRule,
+      });
+    }
+    setStatusMessage(
+      lang === 'ar' ? `✅ تم تفعيل بورد "${skin.nameAr}"!` : `✅ Equipped "${skin.nameEn}" board!`
+    );
+  };
+
+  const handleSelectOrBuyDice = (diceKey: DiceTheme) => {
+    const skin = DICE_SKINS[diceKey];
+    const isOwned = unlockedDice.includes(diceKey) || skin.price === 0;
+    if (!isOwned) {
+      if (playerCoins < skin.price) {
+        setStatusMessage(
+          lang === 'ar'
+            ? `⚠️ رصيدك غير كافٍ! تحتاج ${skin.price} 🪙 لشراء "${skin.nameAr}".`
+            : `⚠️ Not enough coins! Need ${skin.price} 🪙 for "${skin.nameEn}".`
+        );
+        return;
+      }
+      const nextCoins = playerCoins - skin.price;
+      setPlayerCoins(nextCoins);
+      const nextUnlocked = Array.from(new Set([...unlockedDice, diceKey])) as DiceTheme[];
+      setUnlockedDice(nextUnlocked);
+      try {
+        localStorage.setItem('ludo_coins_balance', nextCoins.toString());
+        localStorage.setItem('ludo_unlocked_dice', JSON.stringify(nextUnlocked));
+      } catch {}
+      void syncLudoEconomyToServer({
+        userId: userProfile?.id,
+        newCoins: nextCoins,
+        deltaCoins: -skin.price,
+      });
+      playSuccessSound();
+    }
+    setSelectedDiceSkin(diceKey);
+    try {
+      localStorage.setItem('ludo_dice_theme', diceKey);
+    } catch {}
+    setStatusMessage(
+      lang === 'ar' ? `🎲 تم تفعيل "${skin.nameAr}"!` : `🎲 Equipped "${skin.nameEn}" dice!`
+    );
   };
 
   const openRoomSettings = (room?: PublicLudoRoom) => {
@@ -4003,56 +4130,59 @@ function LudoApp() {
               <div className="w-1.5 h-1.5 rounded-full bg-slate-900" />
             </div>
           </div>
-        ) : (
+        ) : (() => {
+          const dSkin = DICE_SKINS[selectedDiceSkin] || DICE_SKINS.classic;
+          return (
           <div
-            className="w-[32px] h-[32px] rounded-[7px] bg-gradient-to-br from-white via-slate-50 to-slate-200 border border-slate-300 border-b-[3px] border-r-[3px] border-b-slate-400/90 border-r-slate-300/90 shadow-md p-1 grid grid-cols-3 grid-rows-3 justify-items-center items-center"
+            className={`w-[32px] h-[32px] rounded-[7px] border-b-[3px] border-r-[3px] shadow-md p-1 grid grid-cols-3 grid-rows-3 justify-items-center items-center ${dSkin.faceCls}`}
             style={{ transform: 'rotateX(-8deg) rotateY(10deg)' }}
           >
             {val === 1 && (
-              <div className="w-3.5 h-3.5 rounded-full bg-rose-600 col-start-2 row-start-2 shadow-inner" />
+              <div className={`w-3.5 h-3.5 rounded-full col-start-2 row-start-2 shadow-inner ${dSkin.onePipCls}`} />
             )}
             {val === 2 && (
               <>
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-1" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-3" />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
               </>
             )}
             {val === 3 && (
               <>
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-1" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-2 row-start-2" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-3" />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-2 row-start-2 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
               </>
             )}
             {val === 4 && (
               <>
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-1" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-1" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-3" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-3" />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-1 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-3 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
               </>
             )}
             {val === 5 && (
               <>
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-1" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-1" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-2 row-start-2" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-3" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-3" />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-1 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-2 row-start-2 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-3 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
               </>
             )}
             {val === 6 && (
               <>
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-1" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-1" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-2" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-2" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-1 row-start-3" />
-                <div className="w-1.5 h-1.5 rounded-full bg-slate-900 col-start-3 row-start-3" />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-1 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-1 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-2 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-2 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-1 row-start-3 ${dSkin.pipCls}`} />
+                <div className={`w-1.5 h-1.5 rounded-full col-start-3 row-start-3 ${dSkin.pipCls}`} />
               </>
             )}
           </div>
-        )}
+          );
+        })()}
 
         {/* Turn Active Aura Glow */}
         {isTurn && (
@@ -5034,6 +5164,16 @@ function LudoApp() {
                 </button>
               )}
 
+              {/* Store Basket Button (Dice & Boards) */}
+              <button
+                type="button"
+                onClick={() => setShowStoreModal(true)}
+                className="w-8 h-8 rounded-full bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/60 text-amber-300 flex items-center justify-center shadow cursor-pointer active:scale-90 transition-transform shrink-0 text-sm"
+                title={lang === 'ar' ? 'متجر النرد والبورد' : 'Dice & Board Store'}
+              >
+                🛒
+              </button>
+
               {/* Side Settings Gear */}
               <button
                 type="button"
@@ -5147,7 +5287,17 @@ function LudoApp() {
                 <div className="space-y-1 shrink-0">
                   <div className="flex items-center justify-between text-[10px] font-black text-slate-300">
                     <span>🎨 {lang === 'ar' ? 'شكل الملعب:' : 'Board Theme:'}</span>
-                    <span className="text-amber-300">{BOARD_SKINS[selectedBoardSkin][lang === 'ar' ? 'nameAr' : 'nameEn']}</span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setStoreTab('board');
+                        setShowStoreModal(true);
+                      }}
+                      className="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-300 text-[9px] font-black cursor-pointer flex items-center gap-1"
+                    >
+                      <span>🛒</span>
+                      <span>{lang === 'ar' ? 'متجر النرد والبورد' : 'Store'}</span>
+                    </button>
                   </div>
                   <div className="grid grid-cols-4 gap-1.5">
                     {(Object.keys(BOARD_SKINS) as BoardTheme[]).map((themeKey) => {
@@ -5755,6 +5905,21 @@ function LudoApp() {
         playerConfig={playerConfig}
         getPlayerName={getPlayerName}
         handleSendGift={handleSendGift}
+      />
+
+      <StoreModal
+        lang={lang}
+        open={showStoreModal}
+        onClose={() => setShowStoreModal(false)}
+        activeTab={storeTab}
+        setActiveTab={setStoreTab}
+        playerCoins={playerCoins}
+        selectedBoardSkin={selectedBoardSkin}
+        unlockedBoards={unlockedBoards}
+        onSelectOrBuyBoard={handleSelectOrBuyBoard}
+        selectedDiceSkin={selectedDiceSkin}
+        unlockedDice={unlockedDice}
+        onSelectOrBuyDice={handleSelectOrBuyDice}
       />
 
       <H2HModal

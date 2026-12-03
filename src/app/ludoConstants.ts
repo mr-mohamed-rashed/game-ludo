@@ -1,4 +1,5 @@
 export type BoardTheme = 'classic' | 'underwater' | 'space' | 'ancient';
+export type DiceTheme = 'classic' | 'gold' | 'neon' | 'obsidian';
 
 export interface BoardSkinData {
   id: BoardTheme;
@@ -6,6 +7,17 @@ export interface BoardSkinData {
   nameEn: string;
   image: string;
   icon: string;
+  price: number;
+}
+
+export interface DiceSkinData {
+  id: DiceTheme;
+  nameAr: string;
+  nameEn: string;
+  price: number;
+  faceCls: string;
+  pipCls: string;
+  onePipCls: string;
 }
 
 export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
@@ -15,6 +27,7 @@ export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
     nameEn: 'Classic Traditional',
     image: '/classic_ludo_board.svg',
     icon: '🎨',
+    price: 0,
   },
   space: {
     id: 'space',
@@ -22,6 +35,7 @@ export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
     nameEn: 'Cosmic Galaxy & Planets',
     image: '/space_board.png',
     icon: '🪐',
+    price: 250,
   },
   underwater: {
     id: 'underwater',
@@ -29,6 +43,7 @@ export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
     nameEn: 'Underwater Ocean',
     image: '/board_skin_underwater.jpg',
     icon: '🌊',
+    price: 350,
   },
   ancient: {
     id: 'ancient',
@@ -36,6 +51,46 @@ export const BOARD_SKINS: Record<BoardTheme, BoardSkinData> = {
     nameEn: 'Ancient Pharaonic Egypt',
     image: '/board_skin_pharaonic.jpg',
     icon: '🏺',
+    price: 500,
+  },
+};
+
+export const DICE_SKINS: Record<DiceTheme, DiceSkinData> = {
+  classic: {
+    id: 'classic',
+    nameAr: 'النرد الكلاسيكي',
+    nameEn: 'Classic Ivory',
+    price: 0,
+    faceCls: 'bg-gradient-to-br from-white via-slate-50 to-slate-200 border border-slate-300 border-b-slate-400/90 border-r-slate-300/90',
+    pipCls: 'bg-slate-900',
+    onePipCls: 'bg-rose-600',
+  },
+  gold: {
+    id: 'gold',
+    nameAr: 'النرد الذهبي الملكي',
+    nameEn: 'Royal Gold',
+    price: 200,
+    faceCls: 'bg-gradient-to-br from-amber-200 via-yellow-400 to-amber-600 border border-amber-200 border-b-amber-800 border-r-amber-700',
+    pipCls: 'bg-amber-950',
+    onePipCls: 'bg-rose-700',
+  },
+  neon: {
+    id: 'neon',
+    nameAr: 'نرد السايبر نيون',
+    nameEn: 'Cyber Neon',
+    price: 350,
+    faceCls: 'bg-gradient-to-br from-slate-800 via-slate-900 to-indigo-950 border border-cyan-400 border-b-cyan-600 border-r-cyan-500 shadow-[0_0_10px_rgba(34,211,238,0.45)]',
+    pipCls: 'bg-cyan-300 shadow-[0_0_4px_rgba(103,232,249,0.9)]',
+    onePipCls: 'bg-fuchsia-400 shadow-[0_0_6px_rgba(232,121,249,0.9)]',
+  },
+  obsidian: {
+    id: 'obsidian',
+    nameAr: 'النرد الأسود والذهب',
+    nameEn: 'Obsidian & Gold',
+    price: 500,
+    faceCls: 'bg-gradient-to-br from-zinc-800 via-neutral-900 to-black border border-amber-400/80 border-b-amber-700 border-r-amber-600',
+    pipCls: 'bg-amber-400',
+    onePipCls: 'bg-amber-300',
   },
 };
 
