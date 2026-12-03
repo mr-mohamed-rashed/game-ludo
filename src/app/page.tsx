@@ -290,7 +290,7 @@ function LudoApp() {
     if (skin === 'space') {
       return {
         six: { icon: '🎲6', labelAr: 'طاقة 6', labelEn: 'Warp 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
-        mine: { icon: '🛸', labelAr: 'لغم -1', labelEn: 'Mine -1', cls: 'bg-orange-600/95 border-orange-300 text-white' },
+        mine: { icon: '🛸', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
         portal: { icon: '🕳️', labelAr: 'ثقب +8', labelEn: 'Black Hole +8', cls: 'bg-purple-950/95 border-purple-400 text-purple-200 shadow-[0_0_12px_rgba(168,85,247,0.85)]', msgAr: '🕳️ ثقب أسود! قفزت قطعة {name} 8 خطوات عبر المجرة!', msgEn: '🕳️ Black Hole! {name}\'s token warped 8 steps!' },
         bomb: { icon: '☄️', labelAr: 'نيزك 8×', labelEn: 'Meteor 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
       };
@@ -298,7 +298,7 @@ function LudoApp() {
     if (skin === 'underwater') {
       return {
         six: { icon: '🎲6', labelAr: 'لؤلؤة 6', labelEn: 'Pearl 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
-        mine: { icon: '⚓', labelAr: 'لغم -1', labelEn: 'Mine -1', cls: 'bg-orange-600/95 border-orange-300 text-white' },
+        mine: { icon: '⚓', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
         portal: { icon: '🌀', labelAr: 'دوامة +8', labelEn: 'Whirlpool +8', cls: 'bg-cyan-500/95 border-cyan-200 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.8)]', msgAr: '🌀 دوامة مياه! دفعت قطعة {name} 8 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token surged 8 steps!' },
         bomb: { icon: '💣', labelAr: 'طوربيد 8×', labelEn: 'Torpedo 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
       };
@@ -306,21 +306,22 @@ function LudoApp() {
     if (skin === 'ancient') {
       return {
         six: { icon: '🎲6', labelAr: 'تميمة 6', labelEn: 'Relic 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
-        mine: { icon: '🦂', labelAr: 'فخ -1', labelEn: 'Trap -1', cls: 'bg-orange-600/95 border-orange-300 text-white' },
+        mine: { icon: '🦂', labelAr: 'فخ', labelEn: 'Trap', cls: 'bg-orange-600/95 border-orange-300 text-white' },
         portal: { icon: '🏺', labelAr: 'بوابة +8', labelEn: 'Portal +8', cls: 'bg-amber-500/95 border-amber-200 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.8)]', msgAr: '🏺 بوابة فرعونية! انتقلت قطعة {name} 8 خطوات للأمام!', msgEn: '🏺 Pharaonic Portal! {name}\'s token jumped 8 steps!' },
         bomb: { icon: '🔥', labelAr: 'نار 8×', labelEn: 'Fireball 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
       };
     }
     return {
       six: { icon: '🎲6', labelAr: 'نرد 6', labelEn: 'Dice 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
-      mine: { icon: '💥', labelAr: 'لغم -1', labelEn: 'Mine -1', cls: 'bg-orange-600/95 border-orange-300 text-white' },
+      mine: { icon: '💥', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
       portal: { icon: '🌀', labelAr: 'دوامة +8', labelEn: 'Whirlpool +8', cls: 'bg-sky-500/95 border-sky-200 text-white shadow-[0_0_12px_rgba(14,165,233,0.8)]', msgAr: '🌀 دوامة مياه! تقدمت قطعة {name} 8 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token jumped 8 steps ahead!' },
       bomb: { icon: '💣', labelAr: 'قنبلة 8×', labelEn: 'Bomb 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
     };
   };
 
   const createRandomSupplyDrop = (
-    existing: Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }>
+    existing: Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }>,
+    forcedType?: 'six' | 'mine' | 'portal' | 'bomb'
   ): { id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' } | null => {
     const types: Array<'six' | 'mine' | 'portal' | 'bomb'> = ['six', 'mine', 'portal', 'bomb'];
     for (let attempt = 0; attempt < 24; attempt++) {
@@ -330,7 +331,7 @@ function LudoApp() {
       const abs = getAbsolutePosition('red', pos);
       if (!abs) continue;
       if (existing.some((d) => d.r === abs.r && d.c === abs.c)) continue;
-      const type = types[Math.floor(Math.random() * types.length)];
+      const type = forcedType ?? types[Math.floor(Math.random() * types.length)];
       return { id: `drop-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`, r: abs.r, c: abs.c, type };
     }
     return null;
@@ -1727,8 +1728,9 @@ function LudoApp() {
     setSavedSixCounts(zeroSix);
     if (warMode) {
       const initialDrops: Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }> = [];
-      for (let i = 0; i < 3; i++) {
-        const d = createRandomSupplyDrop(initialDrops);
+      const allTypes: Array<'six' | 'mine' | 'portal' | 'bomb'> = ['six', 'mine', 'portal', 'bomb'];
+      for (const t of allTypes) {
+        const d = createRandomSupplyDrop(initialDrops, t);
         if (d) initialDrops.push(d);
       }
       supplyDropsRef.current = initialDrops;
@@ -2304,7 +2306,7 @@ function LudoApp() {
 
       if (triggeredSupply) {
         if (triggeredSupply.type === 'mine') {
-          targetToken.position = Math.max(0, finalPos - 1);
+          targetToken.position = Math.max(0, finalPos - diceVal);
         } else if (triggeredSupply.type === 'portal') {
           targetToken.position = Math.min(50, finalPos + 8);
         } else if (triggeredSupply.type === 'bomb') {
@@ -2328,10 +2330,11 @@ function LudoApp() {
         }
       }
 
-      if (finalPos >= 0 && finalPos <= 50 && !triggeredSupply) {
-        const absPos = getAbsolutePosition(targetToken.color, finalPos);
+      const landedPos = targetToken.position;
+      if (landedPos >= 0 && landedPos <= 50 && triggeredSupply?.type !== 'mine') {
+        const absPos = getAbsolutePosition(targetToken.color, landedPos);
         if (absPos) {
-          const pathIndex = (START_INDICES[targetToken.color] + finalPos) % 52;
+          const pathIndex = (START_INDICES[targetToken.color] + landedPos) % 52;
           const isSafe = SAFE_CELLS.includes(pathIndex);
           if (isSafe) {
             landedOnSafe = true;
@@ -2390,8 +2393,8 @@ function LudoApp() {
         setTimeout(() => setBoardBurst(null), 580);
         setStatusMessage(
           lang === 'ar'
-            ? `💥 لغم! تراجعت قطعة ${getPlayerName(token.color)} خطوة للخلف!`
-            : `💥 Landmine! ${getPlayerName(token.color)}'s token stepped back 1 space!`
+            ? `💥 لغم! تراجعت قطعة ${getPlayerName(token.color)} ${diceVal} خطوات للخلف!`
+            : `💥 Landmine! ${getPlayerName(token.color)}'s token stepped back ${diceVal} spaces!`
         );
       } else if (triggeredSupply.type === 'bomb') {
         playGiftSound('boom');
@@ -2417,8 +2420,10 @@ function LudoApp() {
       }
     }
 
-    if (warMode && !isGameWon && supplyDropsRef.current.length < 4 && Math.random() < 0.5) {
-      const nextDrop = createRandomSupplyDrop(supplyDropsRef.current);
+    if (warMode && !isGameWon && supplyDropsRef.current.length < 6 && Math.random() < 0.65) {
+      const allTypes: Array<'six' | 'mine' | 'portal' | 'bomb'> = ['six', 'mine', 'portal', 'bomb'];
+      const missingType = allTypes.find((t) => !supplyDropsRef.current.some((d) => d.type === t));
+      const nextDrop = createRandomSupplyDrop(supplyDropsRef.current, missingType);
       if (nextDrop) {
         const updated = [...supplyDropsRef.current, nextDrop];
         supplyDropsRef.current = updated;
