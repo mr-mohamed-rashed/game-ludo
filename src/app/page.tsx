@@ -286,6 +286,39 @@ function LudoApp() {
   const [savedSixCounts, setSavedSixCounts] = useState<Record<PlayerColor, number>>({ green: 0, yellow: 0, red: 0, blue: 0 });
   const savedSixCountsRef = useRef<Record<PlayerColor, number>>({ green: 0, yellow: 0, red: 0, blue: 0 });
 
+  const getWarThemeVisuals = (skin: BoardTheme) => {
+    if (skin === 'space') {
+      return {
+        six: { icon: '🎲6', labelAr: 'طاقة 6', labelEn: 'Warp 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
+        mine: { icon: '🛸', labelAr: 'لغم -1', labelEn: 'Mine -1', cls: 'bg-orange-600/95 border-orange-300 text-white' },
+        portal: { icon: '🕳️', labelAr: 'ثقب +8', labelEn: 'Black Hole +8', cls: 'bg-purple-950/95 border-purple-400 text-purple-200 shadow-[0_0_12px_rgba(168,85,247,0.85)]', msgAr: '🕳️ ثقب أسود! قفزت قطعة {name} 8 خطوات عبر المجرة!', msgEn: '🕳️ Black Hole! {name}\'s token warped 8 steps!' },
+        bomb: { icon: '☄️', labelAr: 'نيزك 8×', labelEn: 'Meteor 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
+      };
+    }
+    if (skin === 'underwater') {
+      return {
+        six: { icon: '🎲6', labelAr: 'لؤلؤة 6', labelEn: 'Pearl 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
+        mine: { icon: '⚓', labelAr: 'لغم -1', labelEn: 'Mine -1', cls: 'bg-orange-600/95 border-orange-300 text-white' },
+        portal: { icon: '🌀', labelAr: 'دوامة +8', labelEn: 'Whirlpool +8', cls: 'bg-cyan-500/95 border-cyan-200 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.8)]', msgAr: '🌀 دوامة مياه! دفعت قطعة {name} 8 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token surged 8 steps!' },
+        bomb: { icon: '💣', labelAr: 'طوربيد 8×', labelEn: 'Torpedo 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
+      };
+    }
+    if (skin === 'ancient') {
+      return {
+        six: { icon: '🎲6', labelAr: 'تميمة 6', labelEn: 'Relic 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
+        mine: { icon: '🦂', labelAr: 'فخ -1', labelEn: 'Trap -1', cls: 'bg-orange-600/95 border-orange-300 text-white' },
+        portal: { icon: '🏺', labelAr: 'بوابة +8', labelEn: 'Portal +8', cls: 'bg-amber-500/95 border-amber-200 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.8)]', msgAr: '🏺 بوابة فرعونية! انتقلت قطعة {name} 8 خطوات للأمام!', msgEn: '🏺 Pharaonic Portal! {name}\'s token jumped 8 steps!' },
+        bomb: { icon: '🔥', labelAr: 'نار 8×', labelEn: 'Fireball 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
+      };
+    }
+    return {
+      six: { icon: '🎲6', labelAr: 'نرد 6', labelEn: 'Dice 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
+      mine: { icon: '💥', labelAr: 'لغم -1', labelEn: 'Mine -1', cls: 'bg-orange-600/95 border-orange-300 text-white' },
+      portal: { icon: '🌀', labelAr: 'دوامة +8', labelEn: 'Whirlpool +8', cls: 'bg-sky-500/95 border-sky-200 text-white shadow-[0_0_12px_rgba(14,165,233,0.8)]', msgAr: '🌀 دوامة مياه! تقدمت قطعة {name} 8 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token jumped 8 steps ahead!' },
+      bomb: { icon: '💣', labelAr: 'قنبلة 8×', labelEn: 'Bomb 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
+    };
+  };
+
   const createRandomSupplyDrop = (
     existing: Array<{ id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' }>
   ): { id: string; r: number; c: number; type: 'six' | 'mine' | 'portal' | 'bomb' } | null => {
@@ -2374,13 +2407,12 @@ function LudoApp() {
             : `💣 Bomb blasted 8 steps ahead!`
         );
       } else if (triggeredSupply.type === 'portal') {
+        const warVis = getWarThemeVisuals(selectedBoardSkin);
         playSafeSound();
         setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'finish', key: Date.now() });
         setTimeout(() => setBoardBurst(null), 580);
         setStatusMessage(
-          lang === 'ar'
-            ? `🪜 سلم! تقدمت قطعة ${getPlayerName(token.color)} 8 خطوات للأمام!`
-            : `🪜 Ladder! ${getPlayerName(token.color)}'s token climbed 8 steps ahead!`
+          (lang === 'ar' ? warVis.portal.msgAr : warVis.portal.msgEn).replace('{name}', getPlayerName(token.color))
         );
       }
     }
@@ -3578,34 +3610,30 @@ function LudoApp() {
       />
     ) : null;
 
+    const warVis = getWarThemeVisuals(selectedBoardSkin);
     const supplyDropBadges = warMode
-      ? supplyDrops.map((d) => (
-          <div
-            key={d.id}
-            style={{
-              left: `${((d.c + 0.5) / 15) * 100}%`,
-              top: `${((d.r + 0.5) / 15) * 100}%`,
-              width: `${100 / 15}%`,
-              height: `${100 / 15}%`,
-              transform: 'translate(-50%, -50%)',
-            }}
-            className="absolute flex items-center justify-center pointer-events-none z-25"
-          >
+      ? supplyDrops.map((d) => {
+          const itemVis = warVis[d.type];
+          return (
             <div
-              className={`w-[78%] h-[78%] rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shadow-md border animate-pulse ${
-                d.type === 'six'
-                  ? 'bg-amber-400/95 border-amber-200 text-slate-950'
-                  : d.type === 'mine'
-                  ? 'bg-orange-600/95 border-orange-300 text-white'
-                  : d.type === 'bomb'
-                  ? 'bg-rose-600/95 border-rose-300 text-white'
-                  : 'bg-cyan-500/95 border-cyan-200 text-slate-950'
-              }`}
+              key={d.id}
+              style={{
+                left: `${((d.c + 0.5) / 15) * 100}%`,
+                top: `${((d.r + 0.5) / 15) * 100}%`,
+                width: `${100 / 15}%`,
+                height: `${100 / 15}%`,
+                transform: 'translate(-50%, -50%)',
+              }}
+              className="absolute flex items-center justify-center pointer-events-none z-25"
             >
-              {d.type === 'six' ? '🎲6' : d.type === 'mine' ? '💥' : d.type === 'bomb' ? '💣' : '🪜'}
+              <div
+                className={`w-[78%] h-[78%] rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shadow-md border animate-pulse ${itemVis.cls}`}
+              >
+                {itemVis.icon}
+              </div>
             </div>
-          </div>
-        ))
+          );
+        })
       : [];
 
     return [...footprintDots, ...supplyDropBadges, burstElement, ...activeTokenItems];
@@ -5110,17 +5138,20 @@ function LudoApp() {
                     </button>
                   </div>
 
-                  {warMode && (
-                    <div className="flex items-center justify-around bg-rose-950/40 border border-rose-500/35 rounded-lg py-1 px-2 text-[9px] font-black text-rose-200">
-                      <span>🎲 {lang === 'ar' ? 'نرد 6' : 'Save 6'}</span>
-                      <span>•</span>
-                      <span>💥 {lang === 'ar' ? 'لغم -1' : 'Mine -1'}</span>
-                      <span>•</span>
-                      <span>🪜 {lang === 'ar' ? 'سلم +8' : '+8'}</span>
-                      <span>•</span>
-                      <span>💣 {lang === 'ar' ? 'قنبلة 8×' : 'Bomb 8x'}</span>
-                    </div>
-                  )}
+                  {warMode && (() => {
+                    const warVis = getWarThemeVisuals(selectedBoardSkin);
+                    return (
+                      <div className="flex items-center justify-around bg-rose-950/40 border border-rose-500/35 rounded-lg py-1 px-2 text-[9px] font-black text-rose-200">
+                        <span>{warVis.six.icon} {lang === 'ar' ? warVis.six.labelAr : warVis.six.labelEn}</span>
+                        <span>•</span>
+                        <span>{warVis.mine.icon} {lang === 'ar' ? warVis.mine.labelAr : warVis.mine.labelEn}</span>
+                        <span>•</span>
+                        <span>{warVis.portal.icon} {lang === 'ar' ? warVis.portal.labelAr : warVis.portal.labelEn}</span>
+                        <span>•</span>
+                        <span>{warVis.bomb.icon} {lang === 'ar' ? warVis.bomb.labelAr : warVis.bomb.labelEn}</span>
+                      </div>
+                    );
+                  })()}
 
                   <div className="grid grid-cols-2 gap-1.5 text-[9px] sm:text-[10px]">
                     <div className="bg-slate-900/75 border border-slate-800 rounded-xl p-1 flex gap-1">
