@@ -3812,8 +3812,10 @@ function LudoApp() {
                   ))}
                 </div>
               ) : d.type === 'mine' ? (
-                <div className={`w-[88%] h-[88%] flex items-center justify-center text-lg sm:text-xl leading-none ${itemVis.cls}`}>
-                  {itemVis.icon}
+                <div className="w-full h-full rounded-[4px] bg-rose-600/35 border border-rose-500/60 flex items-center justify-center shadow-[inset_0_0_8px_rgba(244,63,94,0.45)]">
+                  <div className={`w-[86%] h-[86%] flex items-center justify-center text-lg sm:text-xl leading-none ${itemVis.cls}`}>
+                    {itemVis.icon}
+                  </div>
                 </div>
               ) : d.type === 'portal' ? (
                 <div className="w-[92%] h-[92%] flex items-center justify-center text-lg sm:text-2xl leading-none drop-shadow-[0_0_6px_rgba(56,189,248,0.8)] animate-[spin_2.4s_linear_infinite]">
