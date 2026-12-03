@@ -2876,7 +2876,7 @@ function LudoApp() {
   const SpaceToken = useMemo(() => {
     const theme = selectedBoardSkin || 'classic';
     return memo(function MemoizedLudoToken({ color, isSelectable = false, isAtHome = false }: { color: string; isSelectable?: boolean; isAtHome?: boolean }) {
-      const tokenSizeClass = isAtHome ? 'w-[86%] h-[88%] translate-y-0' : 'w-[96%] h-[106%] -translate-y-[16%]';
+      const tokenSizeClass = isAtHome ? 'w-[96%] h-[98%] translate-y-0' : 'w-[96%] h-[106%] -translate-y-[16%]';
 
     // 1. CLASSIC THEME (Traditional 3D Royal Ludo Pawn - Identical to User's Reference Photo)
     if (theme === 'classic') {
@@ -4192,8 +4192,8 @@ function LudoApp() {
               );
 
               const padsBlock = (
-                <div className="flex-1 min-h-0 w-full flex items-center justify-center py-0.5">
-                  <div className="h-full max-h-[70px] sm:max-h-[96px] aspect-square bg-white/95 rounded-lg sm:rounded-xl border border-black/15 shadow-inner grid grid-cols-2 grid-rows-2 gap-1 sm:gap-1.5 p-1 sm:p-1.5">
+                <div className="flex-1 min-h-0 w-full flex items-center justify-center">
+                  <div className="h-full max-h-[96px] sm:max-h-[124px] aspect-square bg-white/95 rounded-lg sm:rounded-xl border border-black/15 shadow-inner grid grid-cols-2 grid-rows-2 gap-1 p-1">
                     {slotIndices.map(idx => renderTokenHomeSlot(baseColor, idx))}
                   </div>
                 </div>
