@@ -3333,7 +3333,7 @@ function LudoApp() {
           continue;
         }
 
-        // PATH CELL STYLING (Unified clean 15x15 bottom board layer; transparent on illustrated skins so artwork aligns cleanly)
+        // PATH CELL STYLING (Unified clean 15x15 bottom board layer; completely transparent on illustrated skins)
         let cellStyle = isClassic
           ? 'border border-slate-300 bg-white rounded-[4px] shadow-[inset_0_1px_2px_rgba(15,23,42,0.06)]'
           : isIllustrated
@@ -3341,64 +3341,48 @@ function LudoApp() {
           : 'border border-cyan-500/30 bg-slate-950/45 rounded-[4px] shadow-[inset_0_0_4px_rgba(0,0,0,0.7)]';
         let cellIndicator: React.ReactNode = null;
 
-        const isSafeCell = (r === 6 && c === 12) || (r === 8 && c === 2) || (r === 2 && c === 6) || (r === 12 && c === 8);
-        if (isSafeCell) {
-          cellStyle = isClassic
-            ? 'border border-amber-400 bg-amber-50 rounded-[4px] shadow-[inset_0_0_8px_rgba(245,158,11,0.22)]'
-            : 'bg-amber-400/10 border-0';
-          cellIndicator = <StarShieldIcon className={`${isClassic ? 'text-amber-500' : 'text-amber-300/90 drop-shadow'} w-3.5 h-3.5 select-none`} />;
-        }
+        if (!isIllustrated) {
+          const isSafeCell = (r === 6 && c === 12) || (r === 8 && c === 2) || (r === 2 && c === 6) || (r === 12 && c === 8);
+          if (isSafeCell) {
+            cellStyle = 'border border-amber-400 bg-amber-50 rounded-[4px] shadow-[inset_0_0_8px_rgba(245,158,11,0.22)]';
+            cellIndicator = <StarShieldIcon className="text-amber-500 w-3.5 h-3.5 select-none" />;
+          }
 
-        // Green Home Stretch (row 7, cols 1-5) & Start (r=6, c=1)
-        if (r === 7 && c >= 1 && c <= 5) {
-          cellStyle = isClassic
-            ? 'border border-emerald-600/80 bg-emerald-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]'
-            : 'bg-emerald-500/20 border-0';
-          cellIndicator = <DirectionArrowIcon angle={0} className={`${isClassic ? 'text-white/85' : 'text-emerald-200/85 drop-shadow'} w-3 h-3 select-none`} />;
-        } else if (r === 6 && c === 1) {
-          cellStyle = isClassic
-            ? 'border border-emerald-700 bg-emerald-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]'
-            : 'bg-emerald-500/28 border border-emerald-400/50 rounded-[4px]';
-          cellIndicator = <StartLaunchIcon className="text-emerald-50 w-3.5 h-3.5 select-none" />;
-        }
+          // Green Home Stretch (row 7, cols 1-5) & Start (r=6, c=1)
+          if (r === 7 && c >= 1 && c <= 5) {
+            cellStyle = 'border border-emerald-600/80 bg-emerald-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]';
+            cellIndicator = <DirectionArrowIcon angle={0} className="text-white/85 w-3 h-3 select-none" />;
+          } else if (r === 6 && c === 1) {
+            cellStyle = 'border border-emerald-700 bg-emerald-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]';
+            cellIndicator = <StartLaunchIcon className="text-emerald-50 w-3.5 h-3.5 select-none" />;
+          }
 
-        // Yellow Home Stretch (col 7, rows 1-5) & Start (r=1, c=8)
-        if (c === 7 && r >= 1 && r <= 5) {
-          cellStyle = isClassic
-            ? 'border border-amber-500/80 bg-amber-400 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.1)]'
-            : 'bg-amber-500/20 border-0';
-          cellIndicator = <DirectionArrowIcon angle={90} className={`${isClassic ? 'text-amber-950/80' : 'text-amber-200/85 drop-shadow'} w-3 h-3 select-none`} />;
-        } else if (r === 1 && c === 8) {
-          cellStyle = isClassic
-            ? 'border border-amber-600 bg-amber-400 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.28)]'
-            : 'bg-amber-500/28 border border-amber-400/50 rounded-[4px]';
-          cellIndicator = <StartLaunchIcon className="text-amber-50 w-3.5 h-3.5 rotate-90 select-none" />;
-        }
+          // Yellow Home Stretch (col 7, rows 1-5) & Start (r=1, c=8)
+          if (c === 7 && r >= 1 && r <= 5) {
+            cellStyle = 'border border-amber-500/80 bg-amber-400 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.1)]';
+            cellIndicator = <DirectionArrowIcon angle={90} className="text-amber-950/80 w-3 h-3 select-none" />;
+          } else if (r === 1 && c === 8) {
+            cellStyle = 'border border-amber-600 bg-amber-400 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.28)]';
+            cellIndicator = <StartLaunchIcon className="text-amber-50 w-3.5 h-3.5 rotate-90 select-none" />;
+          }
 
-        // Red Home Stretch (col 7, rows 9-13) & Start (r=13, c=6)
-        if (c === 7 && r >= 9 && r <= 13) {
-          cellStyle = isClassic
-            ? 'border border-rose-600/80 bg-rose-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]'
-            : 'bg-rose-500/20 border-0';
-          cellIndicator = <DirectionArrowIcon angle={-90} className={`${isClassic ? 'text-white/85' : 'text-rose-200/85 drop-shadow'} w-3 h-3 select-none`} />;
-        } else if (r === 13 && c === 6) {
-          cellStyle = isClassic
-            ? 'border border-rose-700 bg-rose-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]'
-            : 'bg-rose-500/28 border border-rose-400/50 rounded-[4px]';
-          cellIndicator = <StartLaunchIcon className="text-rose-50 w-3.5 h-3.5 -rotate-90 select-none" />;
-        }
+          // Red Home Stretch (col 7, rows 9-13) & Start (r=13, c=6)
+          if (c === 7 && r >= 9 && r <= 13) {
+            cellStyle = 'border border-rose-600/80 bg-rose-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]';
+            cellIndicator = <DirectionArrowIcon angle={-90} className="text-white/85 w-3 h-3 select-none" />;
+          } else if (r === 13 && c === 6) {
+            cellStyle = 'border border-rose-700 bg-rose-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]';
+            cellIndicator = <StartLaunchIcon className="text-rose-50 w-3.5 h-3.5 -rotate-90 select-none" />;
+          }
 
-        // Blue Home Stretch (row 7, cols 9-13) & Start (r=8, c=13)
-        if (r === 7 && c >= 9 && c <= 13) {
-          cellStyle = isClassic
-            ? 'border border-blue-600/80 bg-blue-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]'
-            : 'bg-cyan-500/20 border-0';
-          cellIndicator = <DirectionArrowIcon angle={180} className={`${isClassic ? 'text-white/85' : 'text-cyan-200/85 drop-shadow'} w-3 h-3 select-none`} />;
-        } else if (r === 8 && c === 13) {
-          cellStyle = isClassic
-            ? 'border border-blue-700 bg-blue-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]'
-            : 'bg-cyan-500/28 border border-cyan-400/50 rounded-[4px]';
-          cellIndicator = <StartLaunchIcon className="text-blue-50 w-3.5 h-3.5 rotate-180 select-none" />;
+          // Blue Home Stretch (row 7, cols 9-13) & Start (r=8, c=13)
+          if (r === 7 && c >= 9 && c <= 13) {
+            cellStyle = 'border border-blue-600/80 bg-blue-500 rounded-[4px] shadow-[inset_0_0_8px_rgba(0,0,0,0.12)]';
+            cellIndicator = <DirectionArrowIcon angle={180} className="text-white/85 w-3 h-3 select-none" />;
+          } else if (r === 8 && c === 13) {
+            cellStyle = 'border border-blue-700 bg-blue-500 rounded-[4px] shadow-[inset_0_0_10px_rgba(255,255,255,0.25)]';
+            cellIndicator = <StartLaunchIcon className="text-blue-50 w-3.5 h-3.5 rotate-180 select-none" />;
+          }
         }
 
         cells.push(
