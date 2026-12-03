@@ -294,7 +294,7 @@ function LudoApp() {
         six: { icon: '🎲6', labelAr: 'طاقة 6', labelEn: 'Warp 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
         mine: { icon: '🛸', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
         portal: { icon: '🕳️', labelAr: 'ثقب +8', labelEn: 'Black Hole +8', cls: 'bg-purple-950/95 border-purple-400 text-purple-200 shadow-[0_0_12px_rgba(168,85,247,0.85)]', msgAr: '🕳️ ثقب أسود! قفزت قطعة {name} 8 خطوات عبر المجرة!', msgEn: '🕳️ Black Hole! {name}\'s token warped 8 steps!' },
-        bomb: { icon: '☄️', labelAr: 'نيزك 8×', labelEn: 'Meteor 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
+        bomb: { icon: '☄️', labelAr: 'نيزك 5×', labelEn: 'Meteor 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
     }
     if (skin === 'underwater') {
@@ -302,7 +302,7 @@ function LudoApp() {
         six: { icon: '🎲6', labelAr: 'لؤلؤة 6', labelEn: 'Pearl 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
         mine: { icon: '⚓', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
         portal: { icon: '🌀', labelAr: 'دوامة +8', labelEn: 'Whirlpool +8', cls: 'bg-cyan-500/95 border-cyan-200 text-slate-950 shadow-[0_0_12px_rgba(6,182,212,0.8)]', msgAr: '🌀 دوامة مياه! دفعت قطعة {name} 8 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token surged 8 steps!' },
-        bomb: { icon: '💣', labelAr: 'طوربيد 8×', labelEn: 'Torpedo 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
+        bomb: { icon: '💣', labelAr: 'طوربيد 5×', labelEn: 'Torpedo 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
     }
     if (skin === 'ancient') {
@@ -310,14 +310,14 @@ function LudoApp() {
         six: { icon: '🎲6', labelAr: 'تميمة 6', labelEn: 'Relic 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
         mine: { icon: '🦂', labelAr: 'فخ', labelEn: 'Trap', cls: 'bg-orange-600/95 border-orange-300 text-white' },
         portal: { icon: '🏺', labelAr: 'بوابة +8', labelEn: 'Portal +8', cls: 'bg-amber-500/95 border-amber-200 text-slate-950 shadow-[0_0_12px_rgba(245,158,11,0.8)]', msgAr: '🏺 بوابة فرعونية! انتقلت قطعة {name} 8 خطوات للأمام!', msgEn: '🏺 Pharaonic Portal! {name}\'s token jumped 8 steps!' },
-        bomb: { icon: '🔥', labelAr: 'نار 8×', labelEn: 'Fireball 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
+        bomb: { icon: '🔥', labelAr: 'نار 5×', labelEn: 'Fireball 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
       };
     }
     return {
       six: { icon: '🎲6', labelAr: 'نرد 6', labelEn: 'Dice 6', cls: 'bg-amber-400/95 border-amber-200 text-slate-950' },
       mine: { icon: '💥', labelAr: 'لغم', labelEn: 'Mine', cls: 'bg-orange-600/95 border-orange-300 text-white' },
       portal: { icon: '🌀', labelAr: 'دوامة +8', labelEn: 'Whirlpool +8', cls: 'bg-sky-500/95 border-sky-200 text-white shadow-[0_0_12px_rgba(14,165,233,0.8)]', msgAr: '🌀 دوامة مياه! تقدمت قطعة {name} 8 خطوات للأمام!', msgEn: '🌀 Whirlpool! {name}\'s token jumped 8 steps ahead!' },
-      bomb: { icon: '💣', labelAr: 'قنبلة 8×', labelEn: 'Bomb 8x', cls: 'bg-rose-600/95 border-rose-300 text-white' },
+      bomb: { icon: '💣', labelAr: 'قنبلة 5×', labelEn: 'Bomb 5x', cls: 'bg-transparent border-0 drop-shadow-[0_2px_4px_rgba(0,0,0,0.7)]' },
     };
   };
 
@@ -2398,7 +2398,7 @@ function LudoApp() {
         );
 
         let step = 1;
-        const maxSteps = 24;
+        const maxSteps = 5;
         const advanceBomb = () => {
           const checkPos = finalPos + step;
           if (step > maxSteps || checkPos > 50) {
@@ -3664,6 +3664,10 @@ function LudoApp() {
                     <div key={pi} className="w-[70%] h-[70%] rounded-full bg-slate-900" />
                   ))}
                 </div>
+              ) : d.type === 'bomb' ? (
+                <div className="flex items-center justify-center text-sm sm:text-base leading-none drop-shadow-[0_2px_5px_rgba(0,0,0,0.75)] animate-pulse">
+                  {itemVis.icon}
+                </div>
               ) : (
                 <div
                   className={`w-[78%] h-[78%] rounded-full flex items-center justify-center text-[10px] sm:text-xs font-black shadow-md border animate-pulse ${itemVis.cls}`}
@@ -3688,7 +3692,7 @@ function LudoApp() {
         }}
         className="absolute flex items-center justify-center pointer-events-none z-50 transition-[left,top] duration-100 ease-linear"
       >
-        <div className="w-[90%] h-[90%] rounded-full bg-rose-600/95 border-2 border-amber-300 shadow-[0_0_14px_rgba(244,63,94,0.95)] flex items-center justify-center text-xs sm:text-sm animate-bounce">
+        <div className="flex items-center justify-center text-sm sm:text-base leading-none drop-shadow-[0_0_8px_rgba(244,63,94,0.9)] animate-bounce">
           {movingBomb.icon}
         </div>
       </div>
