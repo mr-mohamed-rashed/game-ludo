@@ -4130,7 +4130,7 @@ function LudoApp() {
                           />
                         </svg>
                       )}
-                      <div className={`relative w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 ${colorConfig.avatarBorder} overflow-hidden shadow bg-slate-950/40 flex items-center justify-center text-sm sm:text-base ${
+                      <div className={`relative w-11 h-11 sm:w-14 sm:h-14 rounded-full border-2 ${colorConfig.avatarBorder} overflow-hidden shadow bg-slate-950/40 flex items-center justify-center text-base sm:text-lg ${
                         isTurn && gameStarted && !winner ? 'ring-2 ring-amber-300' : ''
                       }`}>
                         <span className="select-none pointer-events-none">{colorConfig.fallbackAvatar}</span>
@@ -4193,7 +4193,7 @@ function LudoApp() {
 
               const padsBlock = (
                 <div className="flex-1 min-h-0 w-full flex items-center justify-center py-0.5">
-                  <div className="h-full max-h-[82px] sm:max-h-[108px] aspect-square bg-white/95 rounded-lg sm:rounded-xl border border-black/15 shadow-inner grid grid-cols-2 grid-rows-2 gap-1 sm:gap-1.5 p-1 sm:p-1.5">
+                  <div className="h-full max-h-[70px] sm:max-h-[96px] aspect-square bg-white/95 rounded-lg sm:rounded-xl border border-black/15 shadow-inner grid grid-cols-2 grid-rows-2 gap-1 sm:gap-1.5 p-1 sm:p-1.5">
                     {slotIndices.map(idx => renderTokenHomeSlot(baseColor, idx))}
                   </div>
                 </div>
