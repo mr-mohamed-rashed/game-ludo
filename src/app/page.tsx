@@ -2423,14 +2423,25 @@ function LudoApp() {
     let captureCoords: { r: number; c: number } | null = null;
 
     let triggeredSupply: { type: 'six' | 'mine' | 'portal' | 'bomb'; r: number; c: number } | null = null;
-    let bombHitsCount = 0;
+    let portalHitMine: { r: number; c: number } | null = null;
     if (warMode && finalPos >= 0 && finalPos <= 50) {
       const landAbs = getAbsolutePosition(token.color, finalPos);
       if (landAbs) {
         const hitDrop = supplyDropsRef.current.find((d) => d.r === landAbs.r && d.c === landAbs.c);
         if (hitDrop) {
           triggeredSupply = { type: hitDrop.type, r: hitDrop.r, c: hitDrop.c };
-          const remaining = supplyDropsRef.current.filter((d) => d.id !== hitDrop.id);
+          let remaining = supplyDropsRef.current.filter((d) => d.id !== hitDrop.id);
+          if (hitDrop.type === 'portal') {
+            const portalDestPos = Math.min(50, finalPos + 6);
+            const portalAbs = getAbsolutePosition(token.color, portalDestPos);
+            if (portalAbs) {
+              const mineAtDest = remaining.find((d) => d.type === 'mine' && d.r === portalAbs.r && d.c === portalAbs.c);
+              if (mineAtDest) {
+                portalHitMine = portalAbs;
+                remaining = remaining.filter((d) => d.id !== mineAtDest.id);
+              }
+            }
+          }
           supplyDropsRef.current = remaining;
           setSupplyDrops(remaining);
         }
@@ -2446,14 +2457,14 @@ function LudoApp() {
         if (triggeredSupply.type === 'mine') {
           targetToken.position = Math.max(0, finalPos - diceVal);
         } else if (triggeredSupply.type === 'portal') {
-          targetToken.position = Math.min(50, finalPos + 6);
+          targetToken.position = portalHitMine ? finalPos : Math.min(50, finalPos + 6);
         } else if (triggeredSupply.type === 'bomb') {
           // Animated bomb travels forward along the track until it hits an enemy token
         }
       }
 
       const landedPos = targetToken.position;
-      if (landedPos >= 0 && landedPos <= 50 && triggeredSupply?.type !== 'mine') {
+      if (landedPos >= 0 && landedPos <= 50 && triggeredSupply?.type !== 'mine' && !portalHitMine) {
         const absPos = getAbsolutePosition(targetToken.color, landedPos);
         if (absPos) {
           const pathIndex = (START_INDICES[targetToken.color] + landedPos) % 52;
@@ -2609,13 +2620,24 @@ function LudoApp() {
 
         setTimeout(advanceBomb, 150);
       } else if (triggeredSupply.type === 'portal') {
-        const warVis = getWarThemeVisuals(selectedBoardSkin);
-        playWarThemeSoundAudio('portal', selectedBoardSkin, isMuted);
-        setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'finish', key: Date.now() });
-        setTimeout(() => setBoardBurst(null), 580);
-        setStatusMessage(
-          (lang === 'ar' ? warVis.portal.msgAr : warVis.portal.msgEn).replace('{name}', getPlayerName(token.color))
-        );
+        if (portalHitMine) {
+          playWarThemeSoundAudio('mine', selectedBoardSkin, isMuted);
+          setBoardBurst({ r: portalHitMine.r, c: portalHitMine.c, color: token.color, kind: 'capture', key: Date.now() });
+          setTimeout(() => setBoardBurst(null), 580);
+          setStatusMessage(
+            lang === 'ar'
+              ? `🌀☠️ الانتقال الآني نقل ${getPlayerName(token.color)} فوق لغم، فرجعه مكانه!`
+              : `🌀☠️ Warp landed ${getPlayerName(token.color)} on a mine and bounced back!`
+          );
+        } else {
+          const warVis = getWarThemeVisuals(selectedBoardSkin);
+          playWarThemeSoundAudio('portal', selectedBoardSkin, isMuted);
+          setBoardBurst({ r: triggeredSupply.r, c: triggeredSupply.c, color: token.color, kind: 'finish', key: Date.now() });
+          setTimeout(() => setBoardBurst(null), 580);
+          setStatusMessage(
+            (lang === 'ar' ? warVis.portal.msgAr : warVis.portal.msgEn).replace('{name}', getPlayerName(token.color))
+          );
+        }
       }
     }
 
