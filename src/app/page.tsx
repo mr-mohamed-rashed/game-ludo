@@ -5312,13 +5312,6 @@ function LudoApp() {
               const allHumansReady =
                 seatedHumans.length === 0 || seatedHumans.every((c) => !!readySeats[c]);
 
-              const stepLabels = [
-                { num: 1 as const, ar: 'النوع', en: 'Mode', icon: '🎮' },
-                { num: 2 as const, ar: 'العدد', en: 'Count', icon: '👥' },
-                { num: 3 as const, ar: 'الترابيزة والنرد', en: 'Gear', icon: '🎨' },
-                { num: 4 as const, ar: 'المقاعد وبلاي', en: 'Seats & Play', icon: '▶️' },
-              ];
-
               const boardCardGradients: Record<string, string> = {
                 classic: 'from-yellow-300 via-amber-400 to-orange-500 border-amber-200',
                 emerald: 'from-emerald-400 via-emerald-500 to-teal-700 border-emerald-300',
@@ -5336,8 +5329,8 @@ function LudoApp() {
                   dir={lang === 'ar' ? 'rtl' : 'ltr'}
                   className="absolute inset-0 z-40 rounded-2xl bg-slate-950/95 backdrop-blur-md border border-emerald-400/40 flex flex-col justify-between p-2.5 sm:p-4 overflow-y-auto no-scrollbar gap-2"
                 >
-                  {/* Header + 4-Step Progress Bar */}
-                  <div className="space-y-2 shrink-0 border-b border-slate-800/80 pb-2">
+                  {/* Header */}
+                  <div className="shrink-0 border-b border-slate-800/80 pb-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0 text-right">
                         <div className="text-[11px] sm:text-xs font-black text-white truncate flex items-center gap-1.5">
@@ -5360,31 +5353,6 @@ function LudoApp() {
                           ⭐ Lv.{calculateRoomLevel(roomXp).level}
                         </span>
                       </div>
-                    </div>
-
-                    {/* Stepper Pills 1..4 */}
-                    <div className="grid grid-cols-4 gap-1.5">
-                      {stepLabels.map((st) => {
-                        const isCurr = setupStep === st.num;
-                        const isDone = setupStep > st.num;
-                        return (
-                          <button
-                            key={st.num}
-                            type="button"
-                            onClick={() => setSetupStep(st.num)}
-                            className={`py-1 px-1.5 rounded-xl border text-[9px] sm:text-[10px] font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
-                              isCurr
-                                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.5)]'
-                                : isDone
-                                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
-                                : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-white'
-                            }`}
-                          >
-                            <span>{st.icon}</span>
-                            <span className="truncate">{lang === 'ar' ? st.ar : st.en}</span>
-                          </button>
-                        );
-                      })}
                     </div>
                   </div>
 
@@ -5411,6 +5379,7 @@ function LudoApp() {
                                 setWinRule('all');
                                 setWarMode(false);
                                 broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
+                                setSetupStep(2);
                               },
                             },
                             {
@@ -5427,6 +5396,7 @@ function LudoApp() {
                                 setWinRule('first');
                                 setWarMode(false);
                                 broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'first');
+                                setSetupStep(2);
                               },
                             },
                             {
@@ -5443,6 +5413,7 @@ function LudoApp() {
                                 setWinRule('all');
                                 setWarMode(true);
                                 broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
+                                setSetupStep(2);
                               },
                             },
                           ] as const
