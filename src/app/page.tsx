@@ -2522,7 +2522,8 @@ function LudoApp() {
         const warVis = getWarThemeVisuals(selectedBoardSkin);
         const bombIcon = warVis.bomb.icon;
         const shooterColor = token.color;
-        setMovingBomb({ r: triggeredSupply.r, c: triggeredSupply.c, icon: bombIcon, key: Date.now() });
+        const bombKey = Date.now();
+        setMovingBomb({ r: triggeredSupply.r, c: triggeredSupply.c, icon: bombIcon, key: bombKey });
         setStatusMessage(
           lang === 'ar'
             ? `${bombIcon} انطلقت القنبلة على الطريق بحثاً عن خصم!`
@@ -2551,7 +2552,7 @@ function LudoApp() {
           }
 
           lastBombPos = bAbs;
-          setMovingBomb({ r: bAbs.r, c: bAbs.c, icon: bombIcon, key: Date.now() });
+          setMovingBomb({ r: bAbs.r, c: bAbs.c, icon: bombIcon, key: bombKey });
 
           const pathIdx = (START_INDICES[shooterColor] + checkPos) % 52;
           const isProtectedCell = SAFE_CELLS.includes(pathIdx);
@@ -2603,10 +2604,10 @@ function LudoApp() {
           }
 
           step += 1;
-          setTimeout(advanceBomb, 95);
+          setTimeout(advanceBomb, 150);
         };
 
-        setTimeout(advanceBomb, 95);
+        setTimeout(advanceBomb, 150);
       } else if (triggeredSupply.type === 'portal') {
         const warVis = getWarThemeVisuals(selectedBoardSkin);
         playWarThemeSoundAudio('portal', selectedBoardSkin, isMuted);
@@ -3861,7 +3862,7 @@ function LudoApp() {
           height: `${100 / 15}%`,
           transform: 'translate(-50%, -50%)',
         }}
-        className="absolute flex items-center justify-center pointer-events-none z-50 transition-[left,top] duration-100 ease-linear"
+        className="absolute flex items-center justify-center pointer-events-none z-50 transition-[left,top] duration-150 ease-linear"
       >
         <div className="flex items-center justify-center text-lg sm:text-xl leading-none drop-shadow-[0_0_8px_rgba(244,63,94,0.9)] animate-bounce">
           {movingBomb.icon}
