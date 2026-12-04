@@ -126,6 +126,13 @@ function LudoApp() {
   const [myOwnerRoom, setMyOwnerRoom] = useState<PersistentOwnerRoom | null>(null);
   const [showCinematicIntro, setShowCinematicIntro] = useState<boolean>(false);
   const [showPreMatchIntro, setShowPreMatchIntro] = useState<boolean>(false);
+  const [setupStep, setSetupStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [readySeats, setReadySeats] = useState<Record<PlayerColor, boolean>>({
+    red: false,
+    green: false,
+    yellow: false,
+    blue: false,
+  });
   const [showRoomSettingsModal, setShowRoomSettingsModal] = useState<boolean>(false);
   const [editRoomName, setEditRoomName] = useState<string>('');
   const [editWallpaperId, setEditWallpaperId] = useState<string>('royal_gold');
@@ -5296,432 +5303,605 @@ function LudoApp() {
               {renderTokensLayer()}
             </div>
 
-            {/* Empty Room / Game Creation Setup Box when no match is active */}
-            {!matchActive && !winner && (
-              <div
-                dir={lang === 'ar' ? 'rtl' : 'ltr'}
-                className="absolute inset-0 z-40 rounded-2xl bg-slate-950/95 backdrop-blur-md border border-emerald-400/40 flex flex-col justify-between p-2.5 sm:p-3.5 overflow-y-auto no-scrollbar gap-2"
-              >
-                {/* Header */}
-                <div className="flex items-center justify-between gap-2 border-b border-slate-800/80 pb-1.5 shrink-0">
-                  <div className="min-w-0 text-right">
-                    <div className="text-[11px] sm:text-xs font-black text-white truncate flex items-center gap-1.5">
-                      <span>🏰</span>
-                      <span className="truncate">{roomTitle}</span>
-                    </div>
-                    <p className="text-[9px] text-emerald-300 font-bold">
-                      {canAccessSettings
-                        ? (lang === 'ar' ? 'أنت صاحب الغرفة — اختر المود والمقاعد وابدأ' : 'Room Owner — pick mode, seats & start')
-                        : (lang === 'ar' ? 'الغرفة مفتوحة — اختر مقعدك بلونك للعب' : 'Room open — pick your color seat to play')}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5 shrink-0">
-                    {canAccessSettings && (
-                      <button
-                        type="button"
-                        onClick={() => openRoomSettings()}
-                        className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-[9px] font-bold flex items-center gap-1 cursor-pointer transition-all"
-                        title={lang === 'ar' ? 'تخصيص ثيم وخلفية الروم' : 'Customize Room Wallpaper'}
-                      >
-                        <span>⚙️</span>
-                        <span>{lang === 'ar' ? 'إعدادات وخلفية الروم' : 'Room Wallpaper'}</span>
-                      </button>
-                    )}
-                    <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[9px] font-black">
-                      ⭐ Lv.{calculateRoomLevel(roomXp).level}
-                    </span>
-                  </div>
-                </div>
+            {/* 5-Step Sequential Setup Wizard when no match is active */}
+            {!matchActive && !winner && (() => {
+              const myCol = mySeatColor || 'red';
+              const activeSeatColors: PlayerColor[] =
+                playerCount === 2 ? ['red', 'yellow'] : playerCount === 3 ? ['red', 'green', 'yellow'] : ['red', 'green', 'yellow', 'blue'];
+              const seatedHumans = activeSeatColors.filter((c) => tableSeats[c] && !tableSeats[c]!.isBot);
+              const allHumansReady =
+                seatedHumans.length === 0 || seatedHumans.every((c) => !!readySeats[c]);
+              const isMySeatReady = !!readySeats[myCol];
 
-                {/* 1. Board Skin / Shape Selector */}
-                <div className="space-y-1 shrink-0">
-                  <div className="flex items-center justify-between text-[10px] font-black text-slate-300">
-                    <span>🎨 {lang === 'ar' ? 'شكل الملعب:' : 'Board Theme:'}</span>
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setStoreTab('board');
-                        setShowStoreModal(true);
-                      }}
-                      className="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-300 text-[9px] font-black cursor-pointer flex items-center gap-1"
-                    >
-                      <span>🛒</span>
-                      <span>{lang === 'ar' ? 'متجر النرد والبورد' : 'Store'}</span>
-                    </button>
-                  </div>
-                  <div className="grid grid-cols-4 gap-1.5">
-                    {(Object.keys(BOARD_SKINS) as BoardTheme[]).map((themeKey) => {
-                      const skin = BOARD_SKINS[themeKey];
-                      const active = selectedBoardSkin === themeKey;
-                      return (
-                        <button
-                          key={themeKey}
-                          type="button"
-                          disabled={!canAccessSettings}
-                          onClick={() => handleSelectTheme(themeKey)}
-                          className={`p-1 rounded-xl border flex flex-col items-center gap-0.5 transition-all ${
-                            active
-                              ? 'bg-amber-500/25 border-amber-400 text-amber-200 ring-1 ring-amber-400 shadow'
-                              : 'bg-slate-900/70 border-slate-800 text-slate-400'
-                          } ${canAccessSettings ? 'cursor-pointer hover:border-amber-400/60' : 'opacity-80 cursor-default'}`}
-                        >
-                          {skin.image ? (
-                            <img src={skin.image} alt={skin.nameEn} className="w-full h-7 sm:h-9 rounded-lg object-cover border border-white/10" />
-                          ) : (
-                            <div
-                              className="w-full h-7 sm:h-9 rounded-lg border border-white/15 flex items-center justify-center text-xs"
-                              style={{ background: skin.previewGradient }}
-                            >
-                              {skin.icon}
-                            </div>
-                          )}
-                          <span className="text-[8px] sm:text-[9px] font-black truncate w-full text-center">
-                            {skin.icon} {lang === 'ar' ? skin.nameAr.split(' ')[0] : skin.nameEn.split(' ')[0]}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                </div>
+              const stepLabels = [
+                { num: 1 as const, ar: 'النوع', en: 'Mode', icon: '🎮' },
+                { num: 2 as const, ar: 'العدد', en: 'Count', icon: '👥' },
+                { num: 3 as const, ar: 'المقاعد', en: 'Seats', icon: '🪑' },
+                { num: 4 as const, ar: 'التجهيز', en: 'Gear', icon: '🎨' },
+                { num: 5 as const, ar: 'بلاي', en: 'Play', icon: '▶️' },
+              ];
 
-                {/* 2. Game Mode Row of Cards (Classic All / Fast 1st / War Mode) + Players & Pieces Cards */}
-                <div className="space-y-1.5 shrink-0">
-                  <div className="grid grid-cols-3 gap-1.5">
-                    {(
-                      [
-                        {
-                          id: 'all',
-                          icon: '🏆',
-                          titleAr: 'الكلاسيك',
-                          titleEn: 'Classic',
-                          subAr: 'كل القطع',
-                          subEn: 'All Pawns',
-                          active: !warMode && winRule === 'all',
-                          activeCls: 'bg-gradient-to-br from-emerald-500/25 via-teal-500/15 to-slate-900 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/70 shadow-[0_0_14px_rgba(16,185,129,0.3)]',
-                          onSelect: () => {
-                            setWinRule('all');
-                            setWarMode(false);
-                            broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
-                          },
-                        },
-                        {
-                          id: 'first',
-                          icon: '⚡',
-                          titleAr: 'السريع',
-                          titleEn: 'Fast',
-                          subAr: 'أول قطعة',
-                          subEn: '1st Pawn',
-                          active: !warMode && winRule === 'first',
-                          activeCls: 'bg-gradient-to-br from-amber-500/25 via-yellow-500/15 to-slate-900 border-amber-400 text-amber-200 ring-1 ring-amber-400/70 shadow-[0_0_14px_rgba(251,191,36,0.3)]',
-                          onSelect: () => {
-                            setWinRule('first');
-                            setWarMode(false);
-                            broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'first');
-                          },
-                        },
-                        {
-                          id: 'war',
-                          icon: '⚔️',
-                          titleAr: 'الحرب',
-                          titleEn: 'War',
-                          subAr: 'قنابل وإمداد',
-                          subEn: 'Power-Ups',
-                          active: warMode,
-                          activeCls: 'bg-gradient-to-br from-rose-500/30 via-orange-500/15 to-slate-900 border-rose-400 text-rose-200 ring-1 ring-rose-400/70 shadow-[0_0_14px_rgba(244,63,94,0.35)]',
-                          onSelect: () => {
-                            setWinRule('all');
-                            setWarMode(true);
-                            broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
-                          },
-                        },
-                      ] as const
-                    ).map((m) => (
-                      <button
-                        key={m.id}
-                        type="button"
-                        disabled={!canAccessSettings}
-                        onClick={m.onSelect}
-                        className={`relative rounded-xl border p-1.5 sm:p-2 flex flex-col items-center justify-center gap-0.5 transition-all ${
-                          m.active
-                            ? m.activeCls
-                            : 'bg-slate-900/75 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
-                        } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default opacity-85'}`}
-                      >
-                        {m.active && (
-                          <span className="absolute top-1 left-1 text-[8px] font-black opacity-90">✓</span>
-                        )}
-                        <span className="text-base sm:text-lg leading-none">{m.icon}</span>
-                        <span className="text-[10px] sm:text-[11px] font-black leading-tight">
-                          {lang === 'ar' ? m.titleAr : m.titleEn}
-                        </span>
-                        <span className="text-[8px] opacity-75 leading-none">
-                          {lang === 'ar' ? m.subAr : m.subEn}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-
-                  {warMode && (() => {
-                    const warVis = getWarThemeVisuals(selectedBoardSkin);
-                    return (
-                      <div className="flex items-center justify-around bg-rose-950/40 border border-rose-500/35 rounded-lg py-1 px-2 text-[9px] font-black text-rose-200">
-                        <span>{warVis.six.icon} {lang === 'ar' ? warVis.six.labelAr : warVis.six.labelEn}</span>
-                        <span>•</span>
-                        <span>{warVis.mine.icon} {lang === 'ar' ? warVis.mine.labelAr : warVis.mine.labelEn}</span>
-                        <span>•</span>
-                        <span>{warVis.portal.icon} {lang === 'ar' ? warVis.portal.labelAr : warVis.portal.labelEn}</span>
-                        <span>•</span>
-                        <span>{warVis.bomb.icon} {lang === 'ar' ? warVis.bomb.labelAr : warVis.bomb.labelEn}</span>
-                      </div>
-                    );
-                  })()}
-
-                  <div className="grid grid-cols-2 gap-1.5 text-[9px] sm:text-[10px]">
-                    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-1 flex flex-col gap-0.5">
-                      <span className="text-[8px] text-slate-400 font-bold text-center">
-                        {lang === 'ar' ? '👥 عدد اللاعبين' : '👥 Players'}
-                      </span>
-                      <div className="flex gap-1">
-                        {([2, 3, 4] as const).map((cnt) => (
-                          <button
-                            key={cnt}
-                            type="button"
-                            disabled={!canAccessSettings}
-                            onClick={() => {
-                              setPlayerCount(cnt);
-                              broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
-                            }}
-                            className={`flex-1 py-1 rounded-lg font-black transition-all ${
-                              playerCount === cnt ? 'bg-amber-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
-                            } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                          >
-                            {cnt}
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                    <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-1 flex flex-col gap-0.5">
-                      <span className="text-[8px] text-slate-400 font-bold text-center">
-                        {lang === 'ar' ? '♟️ عدد القطع' : '♟️ Pawns'}
-                      </span>
-                      <div className="flex gap-1">
-                        {([2, 4] as const).map((pc) => (
-                          <button
-                            key={pc}
-                            type="button"
-                            disabled={!canAccessSettings}
-                            onClick={() => {
-                              setPieceCount(pc);
-                              broadcastRoomConfig(selectedBoardSkin, playerCount, pc, winRule);
-                            }}
-                            className={`flex-1 py-1 rounded-lg font-black transition-all ${
-                              pieceCount === pc ? 'bg-cyan-500 text-slate-950 shadow' : 'text-slate-400 hover:text-white'
-                            } ${canAccessSettings ? 'cursor-pointer' : 'cursor-default'}`}
-                          >
-                            {pc}♟️
-                          </button>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                </div>
-
-                {/* 3. 4 Interactive Seats Grid (Join any seat + Host remove player / toggle bot) */}
-                <div className="space-y-1 flex-1 min-h-0 flex flex-col justify-center">
-                  <div className="flex items-center justify-between text-[10px] font-black text-slate-300">
-                    <span>🪑 {lang === 'ar' ? 'مقاعد اللعب (انضم في المكان اللي يعجبك):' : 'Table Seats (Join any spot):'}</span>
-                    {canAccessSettings && (
-                      <label className="flex items-center gap-1 text-[9px] text-amber-300 cursor-pointer select-none">
-                        <input
-                          type="checkbox"
-                          checked={fillEmptyWithBots}
-                          onChange={(e) => setFillEmptyWithBots(e.target.checked)}
-                          className="accent-amber-400 w-3 h-3 cursor-pointer"
-                        />
-                        <span>{lang === 'ar' ? 'تكميل الفاضي ببوت' : 'Fill empty w/ bots'}</span>
-                      </label>
-                    )}
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-1.5">
-                    {(
-                      [
-                        { color: 'red' as PlayerColor, labelAr: 'الأحمر', labelEn: 'Red', cls: 'border-rose-500/50 bg-rose-950/35', dot: 'bg-rose-500' },
-                        { color: 'yellow' as PlayerColor, labelAr: 'الأصفر', labelEn: 'Yellow', cls: 'border-amber-400/50 bg-amber-950/35', dot: 'bg-amber-400' },
-                        { color: 'green' as PlayerColor, labelAr: 'الأخضر', labelEn: 'Green', cls: 'border-emerald-500/50 bg-emerald-950/35', dot: 'bg-emerald-500' },
-                        { color: 'blue' as PlayerColor, labelAr: 'الأزرق', labelEn: 'Blue', cls: 'border-blue-500/50 bg-blue-950/35', dot: 'bg-blue-500' },
-                      ] as const
-                    )
-                      .filter((slot) => {
-                        if (playerCount === 2) return slot.color === 'red' || slot.color === 'yellow';
-                        if (playerCount === 3) return slot.color !== 'blue';
-                        return true;
-                      })
-                      .map((slot) => {
-                      const occupant = tableSeats[slot.color];
-                      const isMine = occupant?.id === (userProfile?.id || '12842582');
-                      const isSearchingThis = searchingSeatColor === slot.color;
-                      return (
-                        <div
-                          key={slot.color}
-                          className={`rounded-xl border p-1.5 flex items-center justify-between gap-1.5 min-h-[46px] ${slot.cls}`}
-                        >
-                          <div className="flex items-center gap-1.5 min-w-0 flex-1">
-                            {occupant ? (
-                              <>
-                                <img
-                                  src={occupant.avatar || '/laugh_emote.png'}
-                                  alt={occupant.name}
-                                  className="w-7 h-7 rounded-full object-cover border border-white/30 shrink-0 bg-slate-900"
-                                />
-                                <div className="min-w-0 text-right">
-                                  <div className="text-[10px] font-black text-white truncate flex items-center gap-1">
-                                    <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${slot.dot}`} />
-                                    <span className="truncate">{occupant.name}</span>
-                                  </div>
-                                  <span className="text-[8px] text-slate-300 block">
-                                    {occupant.isBot ? '🤖 بوت' : occupant.isHost ? '👑 المالك' : isMine ? '✨ أنت' : '⚔️ لاعب'}
-                                  </span>
-                                </div>
-                              </>
-                            ) : (
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${slot.dot}`} />
-                                <span className="text-[10px] font-bold text-slate-300 truncate">
-                                  {lang === 'ar' ? `${slot.labelAr} (فاضي)` : `${slot.labelEn} (Open)`}
-                                </span>
-                              </div>
-                            )}
-                          </div>
-
-                          <div className="flex items-center gap-1 shrink-0">
-                            {!occupant ? (
-                              <>
-                                <button
-                                  type="button"
-                                  onClick={() => handleTakePlayerSeat(slot.color)}
-                                  className="px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[9px] cursor-pointer active:scale-95"
-                                >
-                                  {lang === 'ar' ? 'انضم' : 'Join'}
-                                </button>
-                                <button
-                                  type="button"
-                                  onClick={() => {
-                                    if (isSearchingThis) {
-                                      setSearchingSeatColor(null);
-                                      return;
-                                    }
-                                    setSearchingSeatColor(slot.color);
-                                    const openPeer = liveLobbyRooms.find((r) => r.id !== roomId && (r.currentPlayers || 0) > 0);
-                                    setStatusMessage(
-                                      openPeer
-                                        ? (lang === 'ar'
-                                            ? `🔍 تم العثور على لاعبين متاحين في السيرفر (${openPeer.name}) — بانتظار انضمام لاعب لمقعد ${slot.labelAr}...`
-                                            : `🔍 Found active players on server (${openPeer.name}) — waiting for player to join ${slot.labelEn}...`)
-                                        : (lang === 'ar'
-                                            ? `🔍 جاري البحث في السيرفر عن لاعب لمقعد ${slot.labelAr}...`
-                                            : `🔍 Searching server for a player for ${slot.labelEn}...`)
-                                    );
-                                  }}
-                                  className={`px-1.5 py-1 rounded-lg border font-black text-[9px] cursor-pointer transition-all ${
-                                    isSearchingThis
-                                      ? 'bg-sky-500/30 border-sky-400 text-sky-200 animate-pulse'
-                                      : 'bg-slate-800 hover:bg-slate-700 text-sky-300 border-white/15'
-                                  }`}
-                                  title={lang === 'ar' ? 'بحث عن لاعب من السيرفر' : 'Search server for player'}
-                                >
-                                  {isSearchingThis ? '⏳' : '🔍'}
-                                </button>
-                                {canAccessSettings && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleToggleBotOnSeat(slot.color)}
-                                    className="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-white/15 font-black text-[9px] cursor-pointer"
-                                    title={lang === 'ar' ? 'إضافة بوت' : 'Add Bot'}
-                                  >
-                                    🤖
-                                  </button>
-                                )}
-                              </>
-                            ) : (
-                              <>
-                                {isMine && (
-                                  <button
-                                    type="button"
-                                    onClick={handleLeavePlayerSeat}
-                                    className="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[8px] cursor-pointer border border-white/15"
-                                    title={lang === 'ar' ? 'مغادرة المقعد' : 'Leave seat'}
-                                  >
-                                    {lang === 'ar' ? 'قيام' : 'Leave'}
-                                  </button>
-                                )}
-                                {canAccessSettings && !isMine && (
-                                  <button
-                                    type="button"
-                                    onClick={() => handleRemoveFromSeat(slot.color)}
-                                    className="px-1.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white font-black text-[9px] cursor-pointer active:scale-95"
-                                    title={lang === 'ar' ? 'إزالة من اللعبة' : 'Remove from game'}
-                                  >
-                                    ✕
-                                  </button>
-                                )}
-                              </>
-                            )}
-                          </div>
+              return (
+                <div
+                  dir={lang === 'ar' ? 'rtl' : 'ltr'}
+                  className="absolute inset-0 z-40 rounded-2xl bg-slate-950/95 backdrop-blur-md border border-emerald-400/40 flex flex-col justify-between p-2.5 sm:p-4 overflow-y-auto no-scrollbar gap-2"
+                >
+                  {/* Header + 5-Step Progress Bar */}
+                  <div className="space-y-2 shrink-0 border-b border-slate-800/80 pb-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <div className="min-w-0 text-right">
+                        <div className="text-[11px] sm:text-xs font-black text-white truncate flex items-center gap-1.5">
+                          <span>🏰</span>
+                          <span className="truncate">{roomTitle}</span>
                         </div>
-                      );
-                    })}
-                  </div>
-                </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        {canAccessSettings && (
+                          <button
+                            type="button"
+                            onClick={() => openRoomSettings()}
+                            className="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/50 text-amber-300 text-[9px] font-bold flex items-center gap-1 cursor-pointer"
+                            title={lang === 'ar' ? 'خلفية الروم' : 'Room Wallpaper'}
+                          >
+                            <span>⚙️</span>
+                          </button>
+                        )}
+                        <span className="px-2 py-0.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-[9px] font-black">
+                          ⭐ Lv.{calculateRoomLevel(roomXp).level}
+                        </span>
+                      </div>
+                    </div>
 
-                {/* 4. Launch Match & Share Invite Footer */}
-                <div className="shrink-0 pt-0.5 flex items-center gap-1.5">
-                  <button
-                    type="button"
-                    onClick={async () => {
-                      const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}&winRule=${winRule}`;
-                      const shareText = lang === 'ar'
-                        ? `تعالى العب معايا لودو في غرفة "${roomTitle}"!`
-                        : `Join my Ludo match in "${roomTitle}"!`;
-                      try {
-                        if (navigator.share) {
-                          await navigator.share({ title: roomTitle, text: shareText, url: shareUrl });
-                          return;
-                        }
-                      } catch {}
-                      try {
-                        await navigator.clipboard.writeText(shareUrl);
-                        setStatusMessage(
-                          lang === 'ar'
-                            ? '📤 تم نسخ رابط الغرفة! ابعته لصديقك ليدخل معاك فورًا.'
-                            : '📤 Room invite link copied! Send it to your friend to join.'
+                    {/* Stepper Pills 1..5 */}
+                    <div className="grid grid-cols-5 gap-1">
+                      {stepLabels.map((st) => {
+                        const isCurr = setupStep === st.num;
+                        const isDone = setupStep > st.num;
+                        return (
+                          <button
+                            key={st.num}
+                            type="button"
+                            onClick={() => setSetupStep(st.num)}
+                            className={`py-1 px-1 rounded-xl border text-[8px] sm:text-[9px] font-black flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
+                              isCurr
+                                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.45)]'
+                                : isDone
+                                ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                                : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-white'
+                            }`}
+                          >
+                            <span>{st.icon}</span>
+                            <span className="truncate">{lang === 'ar' ? st.ar : st.en}</span>
+                          </button>
                         );
-                      } catch {}
-                    }}
-                    className="py-2 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-xs shadow-lg cursor-pointer active:scale-95 flex items-center justify-center gap-1 shrink-0 border border-sky-300/40"
-                    title={lang === 'ar' ? 'مشاركة رابط الغرفة مع صديق' : 'Share room invite with a friend'}
-                  >
-                    <span>📤</span>
-                    <span>{lang === 'ar' ? 'دعوة صديق' : 'Share'}</span>
-                  </button>
+                      })}
+                    </div>
+                  </div>
 
-                  {canAccessSettings ? (
-                    <button
-                      type="button"
-                      onClick={() => setShowPreMatchIntro(true)}
-                      className="flex-1 py-2 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg cursor-pointer active:scale-98 flex items-center justify-center gap-1.5"
-                    >
-                      <span>🚀</span>
-                      <span>{lang === 'ar' ? 'ابدأ الجيم الآن' : 'Start Match Now'}</span>
-                    </button>
-                  ) : (
-                    <div className="flex-1 py-2 px-3 rounded-xl bg-slate-900/90 border border-amber-400/30 text-amber-200 text-[10px] font-bold text-center">
-                      ⏳ {lang === 'ar' ? 'بانتظار صاحب الغرفة لبدء الجيم' : 'Waiting for Host to start'}
+                  {/* STEP 1: Game Mode Selection */}
+                  {setupStep === 1 && (
+                    <div className="flex-1 min-h-0 flex flex-col justify-center gap-2.5">
+                      <h3 className="text-xs sm:text-sm font-black text-amber-300 text-center">
+                        {lang === 'ar' ? '1. اختر نوع اللعب' : '1. Choose Game Mode'}
+                      </h3>
+                      <div className="grid grid-cols-3 gap-2">
+                        {(
+                          [
+                            {
+                              id: 'all',
+                              icon: '🏆',
+                              titleAr: 'الكلاسيك',
+                              titleEn: 'Classic',
+                              subAr: 'كل القطع',
+                              subEn: 'All Pawns',
+                              active: !warMode && winRule === 'all',
+                              activeCls: 'bg-gradient-to-br from-emerald-500/25 via-teal-500/15 to-slate-900 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/70 shadow-[0_0_16px_rgba(16,185,129,0.35)]',
+                              onSelect: () => {
+                                setWinRule('all');
+                                setWarMode(false);
+                                broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
+                              },
+                            },
+                            {
+                              id: 'first',
+                              icon: '⚡',
+                              titleAr: 'السريع',
+                              titleEn: 'Fast',
+                              subAr: 'أول قطعة',
+                              subEn: '1st Pawn',
+                              active: !warMode && winRule === 'first',
+                              activeCls: 'bg-gradient-to-br from-amber-500/25 via-yellow-500/15 to-slate-900 border-amber-400 text-amber-200 ring-1 ring-amber-400/70 shadow-[0_0_16px_rgba(251,191,36,0.35)]',
+                              onSelect: () => {
+                                setWinRule('first');
+                                setWarMode(false);
+                                broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'first');
+                              },
+                            },
+                            {
+                              id: 'war',
+                              icon: '⚔️',
+                              titleAr: 'الحرب',
+                              titleEn: 'War',
+                              subAr: 'قنابل وإمداد',
+                              subEn: 'Power-Ups',
+                              active: warMode,
+                              activeCls: 'bg-gradient-to-br from-rose-500/30 via-orange-500/15 to-slate-900 border-rose-400 text-rose-200 ring-1 ring-rose-400/70 shadow-[0_0_16px_rgba(244,63,94,0.4)]',
+                              onSelect: () => {
+                                setWinRule('all');
+                                setWarMode(true);
+                                broadcastRoomConfig(selectedBoardSkin, playerCount, pieceCount, 'all');
+                              },
+                            },
+                          ] as const
+                        ).map((m) => (
+                          <button
+                            key={m.id}
+                            type="button"
+                            disabled={!canAccessSettings}
+                            onClick={m.onSelect}
+                            className={`relative rounded-2xl border py-4 px-2 flex flex-col items-center justify-center gap-1.5 transition-all ${
+                              m.active
+                                ? m.activeCls
+                                : 'bg-slate-900/75 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                            } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default opacity-85'}`}
+                          >
+                            {m.active && <span className="absolute top-1.5 left-1.5 text-[10px] font-black">✓</span>}
+                            <span className="text-2xl sm:text-3xl leading-none">{m.icon}</span>
+                            <span className="text-xs sm:text-sm font-black">{lang === 'ar' ? m.titleAr : m.titleEn}</span>
+                            <span className="text-[9px] opacity-80">{lang === 'ar' ? m.subAr : m.subEn}</span>
+                          </button>
+                        ))}
+                      </div>
+
+                      {warMode && (() => {
+                        const warVis = getWarThemeVisuals(selectedBoardSkin);
+                        return (
+                          <div className="flex items-center justify-around bg-rose-950/40 border border-rose-500/35 rounded-xl py-1.5 px-2 text-[9px] sm:text-[10px] font-black text-rose-200">
+                            <span>{warVis.six.icon} {lang === 'ar' ? warVis.six.labelAr : warVis.six.labelEn}</span>
+                            <span>•</span>
+                            <span>{warVis.mine.icon} {lang === 'ar' ? warVis.mine.labelAr : warVis.mine.labelEn}</span>
+                            <span>•</span>
+                            <span>{warVis.portal.icon} {lang === 'ar' ? warVis.portal.labelAr : warVis.portal.labelEn}</span>
+                            <span>•</span>
+                            <span>{warVis.bomb.icon} {lang === 'ar' ? warVis.bomb.labelAr : warVis.bomb.labelEn}</span>
+                          </div>
+                        );
+                      })()}
                     </div>
                   )}
+
+                  {/* STEP 2: Players Count & Pawns Count */}
+                  {setupStep === 2 && (
+                    <div className="flex-1 min-h-0 flex flex-col justify-center gap-3">
+                      <h3 className="text-xs sm:text-sm font-black text-amber-300 text-center">
+                        {lang === 'ar' ? '2. حدد عدد اللاعبين والقطع' : '2. Players & Pawns Count'}
+                      </h3>
+
+                      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
+                        <span className="text-[10px] sm:text-xs font-black text-slate-300 block text-center">
+                          👥 {lang === 'ar' ? 'عدد اللاعبين' : 'Number of Players'}
+                        </span>
+                        <div className="grid grid-cols-3 gap-2">
+                          {([2, 3, 4] as const).map((cnt) => (
+                            <button
+                              key={cnt}
+                              type="button"
+                              disabled={!canAccessSettings}
+                              onClick={() => {
+                                setPlayerCount(cnt);
+                                broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
+                              }}
+                              className={`py-2.5 rounded-xl border font-black text-xs sm:text-sm transition-all ${
+                                playerCount === cnt
+                                  ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.4)]'
+                                  : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white'
+                              } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default'}`}
+                            >
+                              {cnt} {lang === 'ar' ? 'لاعبين' : 'Players'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+
+                      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
+                        <span className="text-[10px] sm:text-xs font-black text-slate-300 block text-center">
+                          ♟️ {lang === 'ar' ? 'عدد القطع لكل لاعب' : 'Pawns per Player'}
+                        </span>
+                        <div className="grid grid-cols-2 gap-2">
+                          {([2, 4] as const).map((pc) => (
+                            <button
+                              key={pc}
+                              type="button"
+                              disabled={!canAccessSettings}
+                              onClick={() => {
+                                setPieceCount(pc);
+                                broadcastRoomConfig(selectedBoardSkin, playerCount, pc, winRule);
+                              }}
+                              className={`py-2.5 rounded-xl border font-black text-xs sm:text-sm transition-all ${
+                                pieceCount === pc
+                                  ? 'bg-cyan-500 text-slate-950 border-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.4)]'
+                                  : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white'
+                              } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default'}`}
+                            >
+                              {pc} {lang === 'ar' ? 'قطع ♟️' : 'Pawns ♟️'}
+                            </button>
+                          ))}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 3: Choose Seat Color, Join, Search Online, Add Bot & Share Invite */}
+                  {setupStep === 3 && (
+                    <div className="flex-1 min-h-0 flex flex-col justify-center gap-2">
+                      <div className="flex items-center justify-between text-[10px] font-black text-slate-300">
+                        <span>🪑 {lang === 'ar' ? '3. اختر مقعدك أو ابحث عن لاعبين:' : '3. Pick Seat or Find Players:'}</span>
+                        {canAccessSettings && (
+                          <label className="flex items-center gap-1 text-[9px] text-amber-300 cursor-pointer select-none">
+                            <input
+                              type="checkbox"
+                              checked={fillEmptyWithBots}
+                              onChange={(e) => setFillEmptyWithBots(e.target.checked)}
+                              className="accent-amber-400 w-3 h-3 cursor-pointer"
+                            />
+                            <span>{lang === 'ar' ? 'تكميل الفاضي ببوت' : 'Fill w/ bots'}</span>
+                          </label>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-1.5">
+                        {(
+                          [
+                            { color: 'red' as PlayerColor, labelAr: 'الأحمر', labelEn: 'Red', cls: 'border-rose-500/50 bg-rose-950/35', dot: 'bg-rose-500' },
+                            { color: 'yellow' as PlayerColor, labelAr: 'الأصفر', labelEn: 'Yellow', cls: 'border-amber-400/50 bg-amber-950/35', dot: 'bg-amber-400' },
+                            { color: 'green' as PlayerColor, labelAr: 'الأخضر', labelEn: 'Green', cls: 'border-emerald-500/50 bg-emerald-950/35', dot: 'bg-emerald-500' },
+                            { color: 'blue' as PlayerColor, labelAr: 'الأزرق', labelEn: 'Blue', cls: 'border-blue-500/50 bg-blue-950/35', dot: 'bg-blue-500' },
+                          ] as const
+                        )
+                          .filter((slot) => activeSeatColors.includes(slot.color))
+                          .map((slot) => {
+                            const occupant = tableSeats[slot.color];
+                            const isMine = occupant?.id === (userProfile?.id || '12842582');
+                            const isSearchingThis = searchingSeatColor === slot.color;
+                            return (
+                              <div
+                                key={slot.color}
+                                className={`rounded-xl border p-1.5 flex items-center justify-between gap-1.5 min-h-[48px] ${slot.cls}`}
+                              >
+                                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                  {occupant ? (
+                                    <>
+                                      <img
+                                        src={occupant.avatar || '/laugh_emote.png'}
+                                        alt={occupant.name}
+                                        className="w-7 h-7 rounded-full object-cover border border-white/30 shrink-0 bg-slate-900"
+                                      />
+                                      <div className="min-w-0 text-right">
+                                        <div className="text-[10px] font-black text-white truncate flex items-center gap-1">
+                                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${slot.dot}`} />
+                                          <span className="truncate">{occupant.name}</span>
+                                        </div>
+                                        <span className="text-[8px] text-slate-300 block">
+                                          {occupant.isBot ? '🤖 بوت' : occupant.isHost ? '👑 المالك' : isMine ? '✨ أنت' : '⚔️ لاعب'}
+                                        </span>
+                                      </div>
+                                    </>
+                                  ) : (
+                                    <div className="flex items-center gap-1.5 min-w-0">
+                                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${slot.dot}`} />
+                                      <span className="text-[10px] font-bold text-slate-300 truncate">
+                                        {lang === 'ar' ? `${slot.labelAr}` : `${slot.labelEn}`}
+                                      </span>
+                                    </div>
+                                  )}
+                                </div>
+
+                                <div className="flex items-center gap-1 shrink-0">
+                                  {!occupant ? (
+                                    <>
+                                      <button
+                                        type="button"
+                                        onClick={() => handleTakePlayerSeat(slot.color)}
+                                        className="px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[9px] cursor-pointer active:scale-95"
+                                      >
+                                        {lang === 'ar' ? 'انضم' : 'Join'}
+                                      </button>
+                                      <button
+                                        type="button"
+                                        onClick={() => {
+                                          if (isSearchingThis) {
+                                            setSearchingSeatColor(null);
+                                            return;
+                                          }
+                                          setSearchingSeatColor(slot.color);
+                                          const openPeer = liveLobbyRooms.find((r) => r.id !== roomId && (r.currentPlayers || 0) > 0);
+                                          setStatusMessage(
+                                            openPeer
+                                              ? (lang === 'ar'
+                                                  ? `🔍 تم العثور على لاعبين متاحين (${openPeer.name}) — بانتظار انضمام لاعب لمقعد ${slot.labelAr}...`
+                                                  : `🔍 Found active players (${openPeer.name}) — waiting for player for ${slot.labelEn}...`)
+                                              : (lang === 'ar'
+                                                  ? `🔍 جاري البحث في السيرفر عن لاعب لمقعد ${slot.labelAr}...`
+                                                  : `🔍 Searching server for a player for ${slot.labelEn}...`)
+                                          );
+                                        }}
+                                        className={`px-1.5 py-1 rounded-lg border font-black text-[9px] cursor-pointer transition-all ${
+                                          isSearchingThis
+                                            ? 'bg-sky-500/30 border-sky-400 text-sky-200 animate-pulse'
+                                            : 'bg-slate-800 hover:bg-slate-700 text-sky-300 border-white/15'
+                                        }`}
+                                        title={lang === 'ar' ? 'بحث عن لاعب من السيرفر' : 'Search server for player'}
+                                      >
+                                        {isSearchingThis ? '⏳' : '🔍'}
+                                      </button>
+                                      {canAccessSettings && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleToggleBotOnSeat(slot.color)}
+                                          className="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-white/15 font-black text-[9px] cursor-pointer"
+                                          title={lang === 'ar' ? 'إضافة بوت' : 'Add Bot'}
+                                        >
+                                          🤖
+                                        </button>
+                                      )}
+                                    </>
+                                  ) : (
+                                    <>
+                                      {isMine && (
+                                        <button
+                                          type="button"
+                                          onClick={handleLeavePlayerSeat}
+                                          className="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[8px] cursor-pointer border border-white/15"
+                                        >
+                                          {lang === 'ar' ? 'قيام' : 'Leave'}
+                                        </button>
+                                      )}
+                                      {canAccessSettings && !isMine && (
+                                        <button
+                                          type="button"
+                                          onClick={() => handleRemoveFromSeat(slot.color)}
+                                          className="px-1.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white font-black text-[9px] cursor-pointer active:scale-95"
+                                        >
+                                          ✕
+                                        </button>
+                                      )}
+                                    </>
+                                  )}
+                                </div>
+                              </div>
+                            );
+                          })}
+                      </div>
+
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}&winRule=${winRule}`;
+                          const shareText = lang === 'ar'
+                            ? `تعالى العب معايا لودو في غرفة "${roomTitle}"!`
+                            : `Join my Ludo match in "${roomTitle}"!`;
+                          try {
+                            if (navigator.share) {
+                              await navigator.share({ title: roomTitle, text: shareText, url: shareUrl });
+                              return;
+                            }
+                          } catch {}
+                          try {
+                            await navigator.clipboard.writeText(shareUrl);
+                            setStatusMessage(
+                              lang === 'ar'
+                                ? '📤 تم نسخ رابط الغرفة! ابعته لصديقك ليدخل معاك فورًا.'
+                                : '📤 Room invite link copied!'
+                            );
+                          } catch {}
+                        }}
+                        className="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-[11px] shadow cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 border border-sky-300/40"
+                      >
+                        <span>📤</span>
+                        <span>{lang === 'ar' ? 'دعوة صديق (مشاركة رابط الغرفة)' : 'Invite Friend (Share Link)'}</span>
+                      </button>
+                    </div>
+                  )}
+
+                  {/* STEP 4: Owned Boards & Dice + Player Ready Status */}
+                  {setupStep === 4 && (
+                    <div className="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-y-auto no-scrollbar">
+                      {/* Owned Boards */}
+                      <div className="space-y-1">
+                        <div className="flex items-center justify-between text-[10px] font-black text-slate-300">
+                          <span>🎨 {lang === 'ar' ? 'الترابيزة المتاحة:' : 'Your Boards:'}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStoreTab('board');
+                              setShowStoreModal(true);
+                            }}
+                            className="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-300 text-[9px] font-black cursor-pointer"
+                          >
+                            🛒 {lang === 'ar' ? 'المتجر' : 'Store'}
+                          </button>
+                        </div>
+                        <div className="grid grid-cols-4 gap-1">
+                          {unlockedBoards.map((themeKey) => {
+                            const skin = BOARD_SKINS[themeKey];
+                            if (!skin) return null;
+                            const active = selectedBoardSkin === themeKey;
+                            return (
+                              <button
+                                key={themeKey}
+                                type="button"
+                                onClick={() => handleSelectTheme(themeKey)}
+                                className={`p-1 rounded-xl border flex flex-col items-center gap-0.5 cursor-pointer transition-all ${
+                                  active ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400' : 'bg-slate-900/70 border-slate-800 text-slate-400'
+                                }`}
+                              >
+                                {skin.image ? (
+                                  <img src={skin.image} alt={skin.nameEn} className="w-full h-6 rounded-md object-cover" />
+                                ) : (
+                                  <div className="w-full h-6 rounded-md flex items-center justify-center text-xs" style={{ background: skin.previewGradient }}>
+                                    {skin.icon}
+                                  </div>
+                                )}
+                                <span className="text-[8px] font-black truncate w-full text-center">{skin.icon}</span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Owned Dice */}
+                      <div className="space-y-1">
+                        <span className="text-[10px] font-black text-slate-300 block">
+                          🎲 {lang === 'ar' ? 'النرد المتاح معك:' : 'Your Dice:'}
+                        </span>
+                        <div className="grid grid-cols-4 gap-1">
+                          {unlockedDice.map((diceKey) => {
+                            const dSkin = DICE_SKINS[diceKey];
+                            if (!dSkin) return null;
+                            const active = selectedDiceSkin === diceKey;
+                            return (
+                              <button
+                                key={diceKey}
+                                type="button"
+                                onClick={() => handleSelectOrBuyDice(diceKey)}
+                                className={`p-1 rounded-xl border flex flex-col items-center gap-0.5 cursor-pointer transition-all ${
+                                  active ? 'bg-amber-500/25 border-amber-400 text-amber-200 ring-1 ring-amber-400' : 'bg-slate-900/70 border-slate-800 text-slate-400'
+                                }`}
+                              >
+                                <div className={`w-6 h-6 rounded-[5px] border p-1 grid grid-cols-2 grid-rows-2 justify-items-center items-center ${dSkin.faceCls}`}>
+                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                                </div>
+                                <span className="text-[8px] font-black truncate w-full text-center">
+                                  {lang === 'ar' ? dSkin.nameAr.split(' ')[0] : dSkin.nameEn.split(' ')[0]}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Ready Status for Players */}
+                      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-1.5 space-y-1">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[9px] font-black text-slate-300">
+                            ✅ {lang === 'ar' ? 'حالة جاهزية اللاعبين:' : 'Players Ready:'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setReadySeats((prev) => ({
+                                ...prev,
+                                [myCol]: !prev[myCol],
+                              }))
+                            }
+                            className={`px-3 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-all active:scale-95 ${
+                              isMySeatReady
+                                ? 'bg-emerald-500 text-slate-950 shadow-[0_0_10px_rgba(16,185,129,0.5)]'
+                                : 'bg-amber-500 hover:bg-amber-400 text-slate-950 animate-pulse'
+                            }`}
+                          >
+                            {isMySeatReady ? (lang === 'ar' ? 'جاهز ✓' : 'Ready ✓') : (lang === 'ar' ? 'اضغط جاهز!' : 'Click Ready!')}
+                          </button>
+                        </div>
+                        <div className="flex flex-wrap gap-1">
+                          {activeSeatColors.map((col) => {
+                            const occ = tableSeats[col];
+                            const ready = occ ? (occ.isBot ? true : !!readySeats[col]) : false;
+                            return (
+                              <span
+                                key={`ready-${col}`}
+                                className={`px-2 py-0.5 rounded-full text-[8px] font-black border ${
+                                  ready
+                                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
+                                    : 'bg-slate-950 border-slate-700 text-slate-400'
+                                }`}
+                              >
+                                {occ ? occ.name : col} {ready ? '✓' : '⏳'}
+                              </span>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 5: PLAY Confirmation */}
+                  {setupStep === 5 && (
+                    <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 text-center">
+                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/30 to-amber-500/20 border border-emerald-400/60 flex items-center justify-center text-3xl shadow-[0_0_25px_rgba(16,185,129,0.35)]">
+                        🚀
+                      </div>
+                      <div className="space-y-1">
+                        <h3 className="text-sm sm:text-base font-black text-white">
+                          {lang === 'ar' ? 'كل شيء جاهز للمواجهة!' : 'Ready to Launch!'}
+                        </h3>
+                        <p className="text-[10px] text-slate-300 font-bold">
+                          {warMode ? '⚔️ الحرب' : winRule === 'first' ? '⚡ السريع' : '🏆 الكلاسيك'} • {playerCount}{' '}
+                          {lang === 'ar' ? 'لاعبين' : 'P'} • {pieceCount}♟️ • {BOARD_SKINS[selectedBoardSkin]?.icon}
+                        </p>
+                      </div>
+
+                      {!allHumansReady && (
+                        <button
+                          type="button"
+                          onClick={() => setReadySeats((prev) => ({ ...prev, [myCol]: true }))}
+                          className="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer animate-bounce"
+                        >
+                          ✅ {lang === 'ar' ? 'تأكيد جاهزيتي الآن' : 'Confirm Ready Now'}
+                        </button>
+                      )}
+
+                      {canAccessSettings ? (
+                        <button
+                          type="button"
+                          disabled={!allHumansReady}
+                          onClick={() => setShowPreMatchIntro(true)}
+                          className="w-full max-w-xs py-3 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm shadow-[0_0_25px_rgba(16,185,129,0.5)] cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                          <span>▶️</span>
+                          <span>{lang === 'ar' ? 'بلاي — ابدأ الجيم الآن!' : 'PLAY — Start Match!'}</span>
+                        </button>
+                      ) : (
+                        <div className="w-full max-w-xs py-2.5 px-3 rounded-xl bg-slate-900/90 border border-amber-400/30 text-amber-200 text-[10px] font-bold">
+                          ⏳ {lang === 'ar' ? 'بانتظار صاحب الغرفة للضغط على بلاي' : 'Waiting for Host to press PLAY'}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Footer Wizard Navigation (Back / Next) */}
+                  <div className="shrink-0 pt-1 flex items-center justify-between gap-2 border-t border-slate-800/70">
+                    <button
+                      type="button"
+                      disabled={setupStep === 1}
+                      onClick={() => setSetupStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4 | 5) : s))}
+                      className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-black text-[10px] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                    >
+                      {lang === 'ar' ? '→ السابق' : '← Back'}
+                    </button>
+
+                    <span className="text-[10px] font-black text-slate-400">
+                      {setupStep} / 5
+                    </span>
+
+                    {setupStep < 5 ? (
+                      <button
+                        type="button"
+                        onClick={() => setSetupStep((s) => (s < 5 ? ((s + 1) as 1 | 2 | 3 | 4 | 5) : s))}
+                        className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-[10px] shadow cursor-pointer active:scale-95"
+                      >
+                        {lang === 'ar' ? 'التالي ←' : 'Next →'}
+                      </button>
+                    ) : (
+                      <div className="w-16" />
+                    )}
+                  </div>
                 </div>
-              </div>
-            )}
+              );
+            })()}
           </div>
 
           {/* 3. CLEAN OPEN CHAT TICKER & BOTTOM TOOLBAR (Matching Reference Layout) */}
