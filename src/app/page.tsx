@@ -1855,8 +1855,8 @@ function LudoApp() {
       });
     }
 
-    if (activePlayers === 2 && !shouldAutoFill) {
-      // Keep only up to 2 occupied seats if user didn't want bots
+    if (activePlayers < 4) {
+      // Always enforce playerCount limit so extra leftover seats never leak into a 2- or 3-player match
       allColors.forEach((c) => {
         if (!targetColors.includes(c)) workingSeats[c] = null;
       });
@@ -5547,6 +5547,15 @@ function LudoApp() {
                                   disabled={!canAccessSettings}
                                   onClick={() => {
                                     setPlayerCount(cnt);
+                                    const allowedColors: PlayerColor[] =
+                                      cnt === 2 ? ['red', 'yellow'] : cnt === 3 ? ['red', 'green', 'yellow'] : ['red', 'green', 'yellow', 'blue'];
+                                    setTableSeats((prev) => {
+                                      const next = { ...prev };
+                                      (['red', 'green', 'yellow', 'blue'] as PlayerColor[]).forEach((c) => {
+                                        if (!allowedColors.includes(c)) next[c] = null;
+                                      });
+                                      return next;
+                                    });
                                     broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
                                   }}
                                   className={`py-2.5 rounded-full font-black text-sm sm:text-base flex items-center justify-center gap-1.5 transition-all ${
