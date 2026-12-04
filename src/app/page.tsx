@@ -5947,22 +5947,39 @@ function LudoApp() {
                           onClick={async () => {
                             const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}&winRule=${winRule}`;
                             const shareText = lang === 'ar'
-                              ? `تعالى العب معايا لودو في غرفة "${roomTitle}"!`
-                              : `Join my Ludo match in "${roomTitle}"!`;
+                              ? `تعالى العب معايا لودو اسبارك في غرفة "${roomTitle}"!`
+                              : `Join my Ludo Sparks match in "${roomTitle}"!`;
+                            if (window.parent !== window) {
+                              window.parent.postMessage(
+                                {
+                                  type: 'SHARE_INVITE',
+                                  title: roomTitle,
+                                  text: shareText,
+                                  url: shareUrl,
+                                  roomId,
+                                  gameKey: 'ludo',
+                                },
+                                '*'
+                              );
+                            }
                             try {
                               if (navigator.share) {
                                 await navigator.share({ title: roomTitle, text: shareText, url: shareUrl });
                                 return;
                               }
                             } catch {}
-                            try {
-                              await navigator.clipboard.writeText(shareUrl);
-                              setStatusMessage(
-                                lang === 'ar'
-                                  ? '📤 تم نسخ رابط الغرفة! ابعته لصديقك ليدخل معاك فورًا.'
-                                  : '📤 Room invite link copied!'
-                              );
-                            } catch {}
+                            if (window.parent === window) {
+                              try {
+                                await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+                                setStatusMessage(
+                                  lang === 'ar'
+                                    ? '📤 تم نسخ رابط الغرفة! ابعته لصديقك ليدخل معاك فورًا.'
+                                    : '📤 Room invite link copied!'
+                                );
+                              } catch {
+                                window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`, '_blank');
+                              }
+                            }
                           }}
                           className="relative overflow-hidden shrink-0 py-3.5 sm:py-4 px-5 rounded-2xl bg-gradient-to-b from-sky-400 via-blue-600 to-indigo-700 hover:from-sky-300 hover:to-indigo-600 text-white font-black text-xs sm:text-sm shadow-[0_0_20px_rgba(56,189,248,0.5)] cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 border-2 border-sky-200/80"
                         >
