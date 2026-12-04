@@ -1132,10 +1132,28 @@ function LudoApp() {
     const handleHostMessage = (event: MessageEvent) => {
       if (event.data && typeof event.data === 'object') {
         if (event.data.type === 'SET_USER') {
+          const nextId = event.data.userId || queryUserId || '12842582';
+          const nextName = event.data.username || queryUsername || 'Ali';
+          const nextAvatar = event.data.avatarUrl || queryAvatar || null;
           setUserProfile({
-            id: event.data.userId || 'guest',
-            username: event.data.username || 'Champion',
-            avatar_url: event.data.avatarUrl || null,
+            id: nextId,
+            username: nextName,
+            avatar_url: nextAvatar,
+          });
+          setTableSeats((prev) => {
+            const updated = { ...prev };
+            (Object.keys(updated) as PlayerColor[]).forEach((col) => {
+              const occ = updated[col];
+              if (occ && (occ.id === nextId || (queryIsHost && occ.isHost))) {
+                updated[col] = {
+                  ...occ,
+                  id: nextId,
+                  name: nextName,
+                  avatar: nextAvatar || occ.avatar || '/laugh_emote.png',
+                };
+              }
+            });
+            return updated;
           });
         } else if (event.data.type === 'RESET_GAME') {
           resetGame();
@@ -5757,6 +5775,9 @@ function LudoApp() {
                                       <img
                                         src={occupant.avatar || '/laugh_emote.png'}
                                         alt={occupant.name}
+                                        onError={(e) => {
+                                          (e.currentTarget as HTMLImageElement).src = '/laugh_emote.png';
+                                        }}
                                         className="w-8 h-8 rounded-full object-cover ring-2 ring-amber-300 shrink-0 bg-slate-900"
                                       />
                                       <div className="min-w-0 text-right">
