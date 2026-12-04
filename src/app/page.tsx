@@ -4551,7 +4551,7 @@ function LudoApp() {
       )}
 
       {showPreMatchIntro ? (
-        <LudoDiceIntro
+        <MythicSplashScreenIntro
           onComplete={() => {
             setShowPreMatchIntro(false);
             startMatchFromRoom(true);
@@ -4560,7 +4560,7 @@ function LudoApp() {
           isMuted={isMuted}
         />
       ) : showCinematicIntro ? (
-        <MythicSplashScreenIntro
+        <LudoDiceIntro
           onComplete={() => {
             setShowCinematicIntro(false);
           }}
