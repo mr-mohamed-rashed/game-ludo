@@ -1263,6 +1263,10 @@ function LudoApp() {
     return null;
   }, [tableSeats, userProfile?.id]);
 
+  // Rotate board so the player's chosen seat color always sits at the bottom-left
+  const boardRotationDeg =
+    mySeatColor === 'green' ? -90 : mySeatColor === 'yellow' ? 180 : mySeatColor === 'blue' ? 90 : 0;
+
   const getPlayerName = (color: PlayerColor) => {
     if (tableSeats[color]?.name) return tableSeats[color]!.name;
     if (playerConfig[color] === 'human') {
@@ -3714,7 +3718,10 @@ function LudoApp() {
           </div>
 
           {/* Tiny center crown emblem - fits cleanly in the intersection without covering any base */}
-          <div className="absolute inset-0 m-auto w-7 h-7 rounded-full bg-slate-950/90 border-2 border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.8)] flex items-center justify-center pointer-events-none select-none z-20">
+          <div
+            style={{ transform: boardRotationDeg ? `rotate(${-boardRotationDeg}deg)` : undefined }}
+            className="absolute inset-0 m-auto w-7 h-7 rounded-full bg-slate-950/90 border-2 border-amber-400 shadow-[0_0_15px_rgba(251,191,36,0.8)] flex items-center justify-center pointer-events-none select-none z-20"
+          >
             <CrownIcon className="w-4 h-4 text-amber-300" />
           </div>
         </div>
@@ -3788,6 +3795,7 @@ function LudoApp() {
           >
             <div
               key={isStepping ? `step-${moveStepTick}` : 'idle'}
+              style={{ transform: boardRotationDeg ? `rotate(${-boardRotationDeg}deg)` : undefined }}
               className={`w-full h-full flex items-center justify-center ${isStepping ? 'animate-pawn-hop' : ''}`}
             >
               <SpaceToken color={token.color} isSelectable={isValidMove} />
@@ -4337,13 +4345,24 @@ function LudoApp() {
     const dispName = seatOccupant?.name || (isBot ? colorConfig.botName : colorConfig.defaultName);
     const avatarImg = seatOccupant?.avatar || colorConfig.avatarUrl;
     const impact = activeImpacts[baseColor];
-    const isTop = baseColor === 'green' || baseColor === 'yellow';
+    const visualTopColors: PlayerColor[] =
+      boardRotationDeg === -90
+        ? ['yellow', 'blue']
+        : boardRotationDeg === 180
+        ? ['red', 'blue']
+        : boardRotationDeg === 90
+        ? ['red', 'green']
+        : ['green', 'yellow'];
+    const isTop = visualTopColors.includes(baseColor);
     const slotIndices = [0, 1, 2, 3];
 
     return (
       <div
         key={`corner-${baseColor}`}
-        style={gridStyle}
+        style={{
+          ...gridStyle,
+          transform: boardRotationDeg ? `rotate(${-boardRotationDeg}deg)` : undefined,
+        }}
         className={`${isSpace ? 'w-full h-full' : 'w-[96%] h-[96%]'} ${alignCornerClass} min-w-0 min-h-0 box-border relative rounded-xl sm:rounded-2xl ${colorConfig.bg} ${isSpace ? 'backdrop-blur-[2px]' : ''} border-2 ${colorConfig.border} ${colorConfig.glow} p-1 sm:p-1.5 flex flex-col justify-between overflow-hidden select-none ${
           isTurn ? 'ring-2 ring-inset ring-amber-300 z-20' : 'z-10'
         }`}
@@ -5272,35 +5291,41 @@ function LudoApp() {
               height: 'min(99.5vw, 660px, calc(100dvh - 96px))',
             }}
           >
-            {/* Bottom Layer: Unified 15x15 Board Grid with tight gaps so track squares stay true 1:1 squares */}
+            {/* Rotatable Board + Tokens Layer so the player's chosen color always sits at the bottom-left */}
             <div
-              className={`w-full h-full grid rounded-[14px] overflow-hidden ${
-                selectedBoardSkin === 'classic'
-                  ? 'gap-[1px] p-[1px] bg-slate-200'
-                  : BOARD_SKINS[selectedBoardSkin]?.boardBgCls
-                  ? `gap-[1px] p-[2px] ${BOARD_SKINS[selectedBoardSkin].boardBgCls}`
-                  : 'gap-0 p-0 bg-slate-950'
-              }`}
-              style={{
-                gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
-                gridTemplateRows: 'repeat(15, minmax(0, 1fr))',
-                ...(BOARD_SKINS[selectedBoardSkin]?.image &&
-                (selectedBoardSkin === 'space' || selectedBoardSkin === 'underwater' || selectedBoardSkin === 'ancient')
-                  ? {
-                      backgroundImage: `url('${BOARD_SKINS[selectedBoardSkin].image}')`,
-                      backgroundSize: '100% 100%',
-                      backgroundPosition: 'center',
-                      backgroundRepeat: 'no-repeat',
-                    }
-                  : {}),
-              }}
+              className="w-full h-full relative transition-transform duration-500"
+              style={{ transform: boardRotationDeg ? `rotate(${boardRotationDeg}deg)` : undefined }}
             >
-              {renderBoard()}
-            </div>
+              {/* Bottom Layer: Unified 15x15 Board Grid with tight gaps so track squares stay true 1:1 squares */}
+              <div
+                className={`w-full h-full grid rounded-[14px] overflow-hidden ${
+                  selectedBoardSkin === 'classic'
+                    ? 'gap-[1px] p-[1px] bg-slate-200'
+                    : BOARD_SKINS[selectedBoardSkin]?.boardBgCls
+                    ? `gap-[1px] p-[2px] ${BOARD_SKINS[selectedBoardSkin].boardBgCls}`
+                    : 'gap-0 p-0 bg-slate-950'
+                }`}
+                style={{
+                  gridTemplateColumns: 'repeat(15, minmax(0, 1fr))',
+                  gridTemplateRows: 'repeat(15, minmax(0, 1fr))',
+                  ...(BOARD_SKINS[selectedBoardSkin]?.image &&
+                  (selectedBoardSkin === 'space' || selectedBoardSkin === 'underwater' || selectedBoardSkin === 'ancient')
+                    ? {
+                        backgroundImage: `url('${BOARD_SKINS[selectedBoardSkin].image}')`,
+                        backgroundSize: '100% 100%',
+                        backgroundPosition: 'center',
+                        backgroundRepeat: 'no-repeat',
+                      }
+                    : {}),
+                }}
+              >
+                {renderBoard()}
+              </div>
 
-            {/* Top Layer: Smooth-hop percentage overlay for Active Pawns & capture bursts */}
-            <div className="absolute inset-0 w-full h-full pointer-events-none z-30">
-              {renderTokensLayer()}
+              {/* Top Layer: Smooth-hop percentage overlay for Active Pawns & capture bursts */}
+              <div className="absolute inset-0 w-full h-full pointer-events-none z-30">
+                {renderTokensLayer()}
+              </div>
             </div>
 
             {/* 4-Step Sequential Glossy Setup Wizard when no match is active */}
