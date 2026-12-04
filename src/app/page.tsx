@@ -3794,11 +3794,15 @@ function LudoApp() {
             }`}
           >
             <div
-              key={isStepping ? `step-${moveStepTick}` : 'idle'}
               style={{ transform: boardRotationDeg ? `rotate(${-boardRotationDeg}deg)` : undefined }}
-              className={`w-full h-full flex items-center justify-center ${isStepping ? 'animate-pawn-hop' : ''}`}
+              className="w-full h-full flex items-center justify-center"
             >
-              <SpaceToken color={token.color} isSelectable={isValidMove} />
+              <div
+                key={isStepping ? `step-${moveStepTick}` : 'idle'}
+                className={`w-full h-full flex items-center justify-center ${isStepping ? 'animate-pawn-hop' : ''}`}
+              >
+                <SpaceToken color={token.color} isSelectable={isValidMove} />
+              </div>
             </div>
           </div>
         );
@@ -5285,7 +5289,7 @@ function LudoApp() {
           {/* 2. CENTER LUDO BOARD: Maximized 1:1 Square Board for Bigger Track Cells & Pawns */}
           <div
             dir="ltr"
-            className="rounded-2xl shadow-lg border-2 border-emerald-800/80 relative shrink-0 z-10 mx-auto"
+            className="rounded-2xl shadow-lg border-2 border-emerald-800/80 relative shrink-0 z-10 mx-auto overflow-hidden"
             style={{
               width: 'min(99.5vw, 660px, calc(100dvh - 96px))',
               height: 'min(99.5vw, 660px, calc(100dvh - 96px))',
@@ -5881,24 +5885,29 @@ function LudoApp() {
                           })}
                       </div>
 
-                      {/* Invite + PLAY Action Row */}
-                      <div className="flex items-center gap-2 pt-1">
+                      {/* Invite + PLAY Action Row (Big Glossy 3D Buttons) */}
+                      <div className="flex items-center gap-2.5 pt-1.5">
                         {canAccessSettings ? (
                           <button
                             type="button"
                             disabled={!allHumansReady}
                             onClick={() => setShowPreMatchIntro(true)}
-                            className="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black text-xs sm:text-sm shadow-[0_0_24px_rgba(16,185,129,0.5)] cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2 border border-emerald-200/70"
+                            className={`relative overflow-hidden flex-1 py-3.5 sm:py-4 px-5 rounded-2xl font-black text-sm sm:text-base transition-all flex items-center justify-center gap-2 border-2 ${
+                              allHumansReady
+                                ? 'bg-gradient-to-r from-emerald-400 via-teal-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 border-emerald-100 shadow-[0_0_28px_rgba(16,185,129,0.65)] cursor-pointer active:scale-95'
+                                : 'bg-gradient-to-r from-amber-500/80 via-orange-500/80 to-amber-600/80 text-white border-amber-200/80 shadow-[0_0_18px_rgba(245,158,11,0.4)] cursor-not-allowed'
+                            }`}
                           >
-                            <span>▶️</span>
-                            <span>
+                            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.06)_48%,transparent_50%)]" />
+                            <span className="relative text-lg leading-none">{allHumansReady ? '▶️' : '⏳'}</span>
+                            <span className="relative drop-shadow-sm">
                               {allHumansReady
                                 ? (lang === 'ar' ? 'بلاي — ابدأ الجيم الآن!' : 'PLAY — Start Match!')
                                 : (lang === 'ar' ? 'اضغط جاهز في مقعدك أولاً' : 'Click Ready in your seat first')}
                             </span>
                           </button>
                         ) : (
-                          <div className="flex-1 py-2.5 px-3 rounded-2xl bg-slate-900/90 border border-amber-400/35 text-amber-200 text-[10px] font-bold text-center">
+                          <div className="flex-1 py-3.5 px-4 rounded-2xl bg-gradient-to-r from-amber-500/20 to-orange-500/20 border-2 border-amber-400/50 text-amber-200 text-xs font-black text-center shadow">
                             ⏳ {lang === 'ar' ? 'اعمل جاهز في مقعدك وانتظر المالك يضغط بلاي' : 'Click Ready & wait for Host'}
                           </div>
                         )}
@@ -5925,27 +5934,28 @@ function LudoApp() {
                               );
                             } catch {}
                           }}
-                          className="shrink-0 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-[11px] shadow cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 border border-sky-300/40"
+                          className="relative overflow-hidden shrink-0 py-3.5 sm:py-4 px-5 rounded-2xl bg-gradient-to-b from-sky-400 via-blue-600 to-indigo-700 hover:from-sky-300 hover:to-indigo-600 text-white font-black text-xs sm:text-sm shadow-[0_0_20px_rgba(56,189,248,0.5)] cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 border-2 border-sky-200/80"
                         >
-                          <span>📤</span>
-                          <span>{lang === 'ar' ? 'دعوة' : 'Invite'}</span>
+                          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.32)_0%,rgba(255,255,255,0.06)_48%,transparent_50%)]" />
+                          <span className="relative">📤</span>
+                          <span className="relative">{lang === 'ar' ? 'دعوة' : 'Invite'}</span>
                         </button>
                       </div>
                     </div>
                   )}
 
-                  {/* Footer Wizard Navigation (Back / Next) */}
-                  <div className="shrink-0 pt-1 flex items-center justify-between gap-2 border-t border-slate-800/70">
+                  {/* Footer Wizard Navigation (Big Colorful Back / Next) */}
+                  <div className="shrink-0 pt-2 flex items-center justify-between gap-2 border-t border-slate-800/70">
                     <button
                       type="button"
                       disabled={setupStep === 1}
                       onClick={() => setSetupStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
-                      className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-black text-[10px] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
+                      className="relative overflow-hidden px-5 py-2.5 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 border-2 border-sky-300/70 text-white font-black text-xs sm:text-sm shadow-[0_0_16px_rgba(56,189,248,0.45)] cursor-pointer active:scale-95 disabled:opacity-30 disabled:cursor-not-allowed disabled:shadow-none"
                     >
                       {lang === 'ar' ? '→ السابق' : '← Back'}
                     </button>
 
-                    <span className="text-[10px] font-black text-slate-400">
+                    <span className="px-3 py-1 rounded-full bg-slate-900/90 border border-slate-700 text-xs font-black text-amber-300">
                       {setupStep} / 4
                     </span>
 
@@ -5953,12 +5963,12 @@ function LudoApp() {
                       <button
                         type="button"
                         onClick={() => setSetupStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s))}
-                        className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-[10px] shadow cursor-pointer active:scale-95"
+                        className="relative overflow-hidden px-6 py-2.5 rounded-2xl bg-gradient-to-r from-amber-400 via-orange-400 to-amber-500 hover:from-amber-300 hover:to-orange-400 border-2 border-amber-200 text-slate-950 font-black text-xs sm:text-sm shadow-[0_0_18px_rgba(251,191,36,0.55)] cursor-pointer active:scale-95"
                       >
                         {lang === 'ar' ? 'التالي ←' : 'Next →'}
                       </button>
                     ) : (
-                      <div className="w-16" />
+                      <div className="w-24" />
                     )}
                   </div>
                 </div>
