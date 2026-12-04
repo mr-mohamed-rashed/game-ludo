@@ -2531,18 +2531,26 @@ function LudoApp() {
 
         let step = 1;
         const maxSteps = 5;
+        let lastBombPos = { r: triggeredSupply.r, c: triggeredSupply.c };
         const advanceBomb = () => {
           const checkPos = finalPos + step;
           if (step > maxSteps || checkPos > 50) {
             setMovingBomb(null);
+            playWarThemeSoundAudio('bomb', selectedBoardSkin, isMuted);
+            setBoardBurst({ r: lastBombPos.r, c: lastBombPos.c, color: shooterColor, kind: 'capture', key: Date.now() });
+            setTimeout(() => setBoardBurst(null), 580);
             return;
           }
           const bAbs = getAbsolutePosition(shooterColor, checkPos);
           if (!bAbs) {
             setMovingBomb(null);
+            playWarThemeSoundAudio('bomb', selectedBoardSkin, isMuted);
+            setBoardBurst({ r: lastBombPos.r, c: lastBombPos.c, color: shooterColor, kind: 'capture', key: Date.now() });
+            setTimeout(() => setBoardBurst(null), 580);
             return;
           }
 
+          lastBombPos = bAbs;
           setMovingBomb({ r: bAbs.r, c: bAbs.c, icon: bombIcon, key: Date.now() });
 
           const pathIdx = (START_INDICES[shooterColor] + checkPos) % 52;

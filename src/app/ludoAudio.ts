@@ -398,17 +398,57 @@ export function playWarThemeSound(
       return;
     }
 
-    // Bomb explosion per theme
-    const osc = ctx.createOscillator();
-    const gain = ctx.createGain();
-    osc.type = skin === 'space' ? 'sawtooth' : 'triangle';
-    osc.frequency.setValueAtTime(skin === 'underwater' ? 110 : 165, now);
-    osc.frequency.exponentialRampToValueAtTime(28, now + 0.42);
-    gain.gain.setValueAtTime(0.35, now);
-    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.44);
-    osc.connect(gain);
-    gain.connect(ctx.destination);
-    osc.start(now);
-    osc.stop(now + 0.45);
+    // Realistic multi-layered bomb explosion (initial crack + sub-bass shockwave + filtered noise roar)
+    const duration = 0.62;
+    const noiseLen = Math.floor(ctx.sampleRate * duration);
+    const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+    const noiseData = noiseBuf.getChannelData(0);
+    for (let i = 0; i < noiseLen; i++) {
+      const env = Math.exp(-i / (ctx.sampleRate * 0.16));
+      noiseData[i] = (Math.random() * 2 - 1) * env;
+    }
+
+    const noiseSrc = ctx.createBufferSource();
+    noiseSrc.buffer = noiseBuf;
+    const lp = ctx.createBiquadFilter();
+    lp.type = 'lowpass';
+    lp.frequency.setValueAtTime(skin === 'underwater' ? 950 : 2800, now);
+    lp.frequency.exponentialRampToValueAtTime(140, now + duration);
+    lp.Q.setValueAtTime(1.2, now);
+
+    const nGain = ctx.createGain();
+    nGain.gain.setValueAtTime(0.85, now);
+    nGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+    noiseSrc.connect(lp);
+    lp.connect(nGain);
+    nGain.connect(ctx.destination);
+    noiseSrc.start(now);
+
+    // Sub-bass shockwave boom
+    const subOsc = ctx.createOscillator();
+    const subGain = ctx.createGain();
+    subOsc.type = 'sine';
+    subOsc.frequency.setValueAtTime(skin === 'underwater' ? 105 : 145, now);
+    subOsc.frequency.exponentialRampToValueAtTime(24, now + 0.5);
+    subGain.gain.setValueAtTime(0.7, now);
+    subGain.gain.exponentialRampToValueAtTime(0.001, now + 0.52);
+    subOsc.connect(subGain);
+    subGain.connect(ctx.destination);
+    subOsc.start(now);
+    subOsc.stop(now + 0.54);
+
+    // Sharp initial detonation transient
+    const snapOsc = ctx.createOscillator();
+    const snapGain = ctx.createGain();
+    snapOsc.type = 'sawtooth';
+    snapOsc.frequency.setValueAtTime(340, now);
+    snapOsc.frequency.exponentialRampToValueAtTime(45, now + 0.09);
+    snapGain.gain.setValueAtTime(0.45, now);
+    snapGain.gain.exponentialRampToValueAtTime(0.001, now + 0.095);
+    snapOsc.connect(snapGain);
+    snapGain.connect(ctx.destination);
+    snapOsc.start(now);
+    snapOsc.stop(now + 0.1);
   } catch {}
 }
