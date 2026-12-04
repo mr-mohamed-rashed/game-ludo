@@ -126,7 +126,7 @@ function LudoApp() {
   const [myOwnerRoom, setMyOwnerRoom] = useState<PersistentOwnerRoom | null>(null);
   const [showCinematicIntro, setShowCinematicIntro] = useState<boolean>(false);
   const [showPreMatchIntro, setShowPreMatchIntro] = useState<boolean>(false);
-  const [setupStep, setSetupStep] = useState<1 | 2 | 3 | 4 | 5>(1);
+  const [setupStep, setSetupStep] = useState<1 | 2 | 3 | 4>(1);
   const [readySeats, setReadySeats] = useState<Record<PlayerColor, boolean>>({
     red: false,
     green: false,
@@ -5303,7 +5303,7 @@ function LudoApp() {
               {renderTokensLayer()}
             </div>
 
-            {/* 5-Step Sequential Setup Wizard when no match is active */}
+            {/* 4-Step Sequential Glossy Setup Wizard when no match is active */}
             {!matchActive && !winner && (() => {
               const myCol = mySeatColor || 'red';
               const activeSeatColors: PlayerColor[] =
@@ -5311,22 +5311,32 @@ function LudoApp() {
               const seatedHumans = activeSeatColors.filter((c) => tableSeats[c] && !tableSeats[c]!.isBot);
               const allHumansReady =
                 seatedHumans.length === 0 || seatedHumans.every((c) => !!readySeats[c]);
-              const isMySeatReady = !!readySeats[myCol];
 
               const stepLabels = [
                 { num: 1 as const, ar: 'النوع', en: 'Mode', icon: '🎮' },
                 { num: 2 as const, ar: 'العدد', en: 'Count', icon: '👥' },
-                { num: 3 as const, ar: 'المقاعد', en: 'Seats', icon: '🪑' },
-                { num: 4 as const, ar: 'التجهيز', en: 'Gear', icon: '🎨' },
-                { num: 5 as const, ar: 'بلاي', en: 'Play', icon: '▶️' },
+                { num: 3 as const, ar: 'الترابيزة والنرد', en: 'Gear', icon: '🎨' },
+                { num: 4 as const, ar: 'المقاعد وبلاي', en: 'Seats & Play', icon: '▶️' },
               ];
+
+              const boardCardGradients: Record<string, string> = {
+                classic: 'from-yellow-300 via-amber-400 to-orange-500 border-amber-200',
+                emerald: 'from-emerald-400 via-emerald-500 to-teal-700 border-emerald-300',
+                wood: 'from-amber-600 via-orange-800 to-stone-900 border-amber-400/70',
+                night: 'from-indigo-600 via-violet-800 to-slate-950 border-indigo-400/70',
+                grid: 'from-sky-600 via-blue-800 to-slate-950 border-sky-400/70',
+                flag: 'from-cyan-500 via-teal-600 to-emerald-800 border-cyan-300/70',
+                space: 'from-violet-600 via-purple-800 to-indigo-950 border-violet-400/70',
+                ancient: 'from-amber-500 via-yellow-700 to-stone-900 border-amber-300/70',
+                underwater: 'from-cyan-500 via-blue-700 to-indigo-950 border-cyan-300/70',
+              };
 
               return (
                 <div
                   dir={lang === 'ar' ? 'rtl' : 'ltr'}
                   className="absolute inset-0 z-40 rounded-2xl bg-slate-950/95 backdrop-blur-md border border-emerald-400/40 flex flex-col justify-between p-2.5 sm:p-4 overflow-y-auto no-scrollbar gap-2"
                 >
-                  {/* Header + 5-Step Progress Bar */}
+                  {/* Header + 4-Step Progress Bar */}
                   <div className="space-y-2 shrink-0 border-b border-slate-800/80 pb-2">
                     <div className="flex items-center justify-between gap-2">
                       <div className="min-w-0 text-right">
@@ -5352,8 +5362,8 @@ function LudoApp() {
                       </div>
                     </div>
 
-                    {/* Stepper Pills 1..5 */}
-                    <div className="grid grid-cols-5 gap-1">
+                    {/* Stepper Pills 1..4 */}
+                    <div className="grid grid-cols-4 gap-1.5">
                       {stepLabels.map((st) => {
                         const isCurr = setupStep === st.num;
                         const isDone = setupStep > st.num;
@@ -5362,9 +5372,9 @@ function LudoApp() {
                             key={st.num}
                             type="button"
                             onClick={() => setSetupStep(st.num)}
-                            className={`py-1 px-1 rounded-xl border text-[8px] sm:text-[9px] font-black flex flex-col items-center justify-center gap-0.5 transition-all cursor-pointer ${
+                            className={`py-1 px-1.5 rounded-xl border text-[9px] sm:text-[10px] font-black flex items-center justify-center gap-1 transition-all cursor-pointer ${
                               isCurr
-                                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-[0_0_10px_rgba(251,191,36,0.45)]'
+                                ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.5)]'
                                 : isDone
                                 ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
                                 : 'bg-slate-900/70 border-slate-800 text-slate-400 hover:text-white'
@@ -5378,13 +5388,13 @@ function LudoApp() {
                     </div>
                   </div>
 
-                  {/* STEP 1: Game Mode Selection */}
+                  {/* STEP 1: Game Mode Selection (Glossy 3D Cards matching Reference 1) */}
                   {setupStep === 1 && (
                     <div className="flex-1 min-h-0 flex flex-col justify-center gap-2.5">
                       <h3 className="text-xs sm:text-sm font-black text-amber-300 text-center">
                         {lang === 'ar' ? '1. اختر نوع اللعب' : '1. Choose Game Mode'}
                       </h3>
-                      <div className="grid grid-cols-3 gap-2">
+                      <div className="grid grid-cols-3 gap-2.5">
                         {(
                           [
                             {
@@ -5395,7 +5405,8 @@ function LudoApp() {
                               subAr: 'كل القطع',
                               subEn: 'All Pawns',
                               active: !warMode && winRule === 'all',
-                              activeCls: 'bg-gradient-to-br from-emerald-500/25 via-teal-500/15 to-slate-900 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400/70 shadow-[0_0_16px_rgba(16,185,129,0.35)]',
+                              gradCls: 'bg-gradient-to-b from-emerald-400 via-emerald-500 to-teal-700 border-emerald-300',
+                              glowCls: 'shadow-[0_0_24px_rgba(16,185,129,0.55)] ring-2 ring-white/80',
                               onSelect: () => {
                                 setWinRule('all');
                                 setWarMode(false);
@@ -5410,7 +5421,8 @@ function LudoApp() {
                               subAr: 'أول قطعة',
                               subEn: '1st Pawn',
                               active: !warMode && winRule === 'first',
-                              activeCls: 'bg-gradient-to-br from-amber-500/25 via-yellow-500/15 to-slate-900 border-amber-400 text-amber-200 ring-1 ring-amber-400/70 shadow-[0_0_16px_rgba(251,191,36,0.35)]',
+                              gradCls: 'bg-gradient-to-b from-yellow-300 via-amber-400 to-orange-600 border-amber-200',
+                              glowCls: 'shadow-[0_0_24px_rgba(251,191,36,0.55)] ring-2 ring-white/80',
                               onSelect: () => {
                                 setWinRule('first');
                                 setWarMode(false);
@@ -5425,7 +5437,8 @@ function LudoApp() {
                               subAr: 'قنابل وإمداد',
                               subEn: 'Power-Ups',
                               active: warMode,
-                              activeCls: 'bg-gradient-to-br from-rose-500/30 via-orange-500/15 to-slate-900 border-rose-400 text-rose-200 ring-1 ring-rose-400/70 shadow-[0_0_16px_rgba(244,63,94,0.4)]',
+                              gradCls: 'bg-gradient-to-b from-lime-600 via-yellow-700 to-amber-950 border-lime-400/80',
+                              glowCls: 'shadow-[0_0_24px_rgba(163,230,53,0.5)] ring-2 ring-white/80',
                               onSelect: () => {
                                 setWinRule('all');
                                 setWarMode(true);
@@ -5439,16 +5452,32 @@ function LudoApp() {
                             type="button"
                             disabled={!canAccessSettings}
                             onClick={m.onSelect}
-                            className={`relative rounded-2xl border py-4 px-2 flex flex-col items-center justify-center gap-1.5 transition-all ${
+                            className={`relative overflow-hidden rounded-2xl border-2 min-h-[155px] sm:min-h-[205px] py-4 px-2 flex flex-col items-center justify-center gap-2 text-white transition-all ${m.gradCls} ${
                               m.active
-                                ? m.activeCls
-                                : 'bg-slate-900/75 border-slate-800 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                                ? `${m.glowCls} scale-[1.02]`
+                                : 'opacity-80 hover:opacity-100'
                             } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default opacity-85'}`}
                           >
-                            {m.active && <span className="absolute top-1.5 left-1.5 text-[10px] font-black">✓</span>}
-                            <span className="text-2xl sm:text-3xl leading-none">{m.icon}</span>
-                            <span className="text-xs sm:text-sm font-black">{lang === 'ar' ? m.titleAr : m.titleEn}</span>
-                            <span className="text-[9px] opacity-80">{lang === 'ar' ? m.subAr : m.subEn}</span>
+                            {/* Glossy diagonal glass sheen */}
+                            <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.08)_46%,transparent_48%)]" />
+                            {/* Inner tech bevel frame */}
+                            <div className="pointer-events-none absolute inset-1.5 rounded-xl border border-white/25" />
+                            {m.active && (
+                              <span className="absolute top-2 left-2 w-5 h-5 rounded-full bg-white/25 backdrop-blur-sm flex items-center justify-center text-xs font-black text-white shadow">
+                                ✓
+                              </span>
+                            )}
+                            <span className="relative text-4xl sm:text-5xl leading-none drop-shadow-[0_6px_8px_rgba(0,0,0,0.45)]">
+                              {m.icon}
+                            </span>
+                            <div className="relative text-center space-y-0.5">
+                              <span className="block text-sm sm:text-base font-black drop-shadow-[0_2px_4px_rgba(0,0,0,0.5)]">
+                                {lang === 'ar' ? m.titleAr : m.titleEn}
+                              </span>
+                              <span className="block text-[10px] sm:text-xs font-bold text-white/90 drop-shadow">
+                                {lang === 'ar' ? m.subAr : m.subEn}
+                              </span>
+                            </div>
                           </button>
                         ))}
                       </div>
@@ -5470,72 +5499,198 @@ function LudoApp() {
                     </div>
                   )}
 
-                  {/* STEP 2: Players Count & Pawns Count */}
+                  {/* STEP 2: Players Count & Pawns Count (Glossy Green & Orange Cards matching Reference 2) */}
                   {setupStep === 2 && (
                     <div className="flex-1 min-h-0 flex flex-col justify-center gap-3">
                       <h3 className="text-xs sm:text-sm font-black text-amber-300 text-center">
                         {lang === 'ar' ? '2. حدد عدد اللاعبين والقطع' : '2. Players & Pawns Count'}
                       </h3>
 
-                      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
-                        <span className="text-[10px] sm:text-xs font-black text-slate-300 block text-center">
-                          👥 {lang === 'ar' ? 'عدد اللاعبين' : 'Number of Players'}
-                        </span>
-                        <div className="grid grid-cols-3 gap-2">
-                          {([2, 3, 4] as const).map((cnt) => (
-                            <button
-                              key={cnt}
-                              type="button"
-                              disabled={!canAccessSettings}
-                              onClick={() => {
-                                setPlayerCount(cnt);
-                                broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
-                              }}
-                              className={`py-2.5 rounded-xl border font-black text-xs sm:text-sm transition-all ${
-                                playerCount === cnt
-                                  ? 'bg-amber-500 text-slate-950 border-amber-300 shadow-[0_0_12px_rgba(251,191,36,0.4)]'
-                                  : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white'
-                              } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default'}`}
-                            >
-                              {cnt} {lang === 'ar' ? 'لاعبين' : 'Players'}
-                            </button>
-                          ))}
-                        </div>
-                      </div>
+                      <div className="grid grid-cols-2 gap-3">
+                        {/* Number of Players Card (Amber/Orange Glossy) */}
+                        <div className="relative overflow-hidden rounded-2xl border-2 border-amber-200/80 bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 p-3 sm:p-4 shadow-[0_0_20px_rgba(245,158,11,0.35)] flex flex-col justify-between gap-3">
+                          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.08)_46%,transparent_48%)]" />
+                          <div className="pointer-events-none absolute inset-1.5 rounded-xl border border-white/25" />
 
-                      <div className="bg-slate-900/80 border border-slate-800 rounded-2xl p-2.5 space-y-1.5">
-                        <span className="text-[10px] sm:text-xs font-black text-slate-300 block text-center">
-                          ♟️ {lang === 'ar' ? 'عدد القطع لكل لاعب' : 'Pawns per Player'}
-                        </span>
-                        <div className="grid grid-cols-2 gap-2">
-                          {([2, 4] as const).map((pc) => (
-                            <button
-                              key={pc}
-                              type="button"
-                              disabled={!canAccessSettings}
-                              onClick={() => {
-                                setPieceCount(pc);
-                                broadcastRoomConfig(selectedBoardSkin, playerCount, pc, winRule);
-                              }}
-                              className={`py-2.5 rounded-xl border font-black text-xs sm:text-sm transition-all ${
-                                pieceCount === pc
-                                  ? 'bg-cyan-500 text-slate-950 border-cyan-300 shadow-[0_0_12px_rgba(6,182,212,0.4)]'
-                                  : 'bg-slate-950/70 border-slate-800 text-slate-400 hover:text-white'
-                              } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default'}`}
-                            >
-                              {pc} {lang === 'ar' ? 'قطع ♟️' : 'Pawns ♟️'}
-                            </button>
-                          ))}
+                          <div className="relative flex items-center justify-center gap-1.5 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]">
+                            <span className="text-sm sm:text-base">👥</span>
+                            <span className="text-xs sm:text-sm font-black">
+                              {lang === 'ar' ? 'عدد اللاعبين' : 'Players'}
+                            </span>
+                          </div>
+
+                          <div className="relative grid grid-cols-2 gap-2">
+                            {([4, 3, 2] as const).map((cnt) => {
+                              const active = playerCount === cnt;
+                              return (
+                                <button
+                                  key={cnt}
+                                  type="button"
+                                  disabled={!canAccessSettings}
+                                  onClick={() => {
+                                    setPlayerCount(cnt);
+                                    broadcastRoomConfig(selectedBoardSkin, cnt, pieceCount, winRule);
+                                  }}
+                                  className={`py-2.5 rounded-full font-black text-sm sm:text-base flex items-center justify-center gap-1.5 transition-all ${
+                                    cnt === 2 ? 'col-span-2 mx-auto w-2/3' : ''
+                                  } ${
+                                    active
+                                      ? 'bg-gradient-to-r from-orange-400 to-amber-500 text-white border border-amber-100 shadow-[0_0_16px_rgba(251,146,60,0.75)] scale-105'
+                                      : 'bg-amber-950/45 border border-white/15 text-amber-100/80 hover:bg-amber-950/65'
+                                  } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default'}`}
+                                >
+                                  {active && <span className="text-xs font-black">✓</span>}
+                                  <span>{cnt}</span>
+                                </button>
+                              );
+                            })}
+                          </div>
+                        </div>
+
+                        {/* Number of Pawns Card (Emerald/Green Glossy) */}
+                        <div className="relative overflow-hidden rounded-2xl border-2 border-emerald-200/80 bg-gradient-to-b from-lime-400 via-emerald-500 to-teal-700 p-3 sm:p-4 shadow-[0_0_20px_rgba(16,185,129,0.35)] flex flex-col justify-between gap-3">
+                          <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.34)_0%,rgba(255,255,255,0.08)_46%,transparent_48%)]" />
+                          <div className="pointer-events-none absolute inset-1.5 rounded-xl border border-white/25" />
+
+                          <div className="relative flex items-center justify-center gap-1.5 text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.45)]">
+                            <span className="text-sm sm:text-base">♟️</span>
+                            <span className="text-xs sm:text-sm font-black">
+                              {lang === 'ar' ? 'عدد القطع' : 'Pawns'}
+                            </span>
+                          </div>
+
+                          <div className="relative flex flex-col gap-2">
+                            {([4, 2] as const).map((pc) => {
+                              const active = pieceCount === pc;
+                              return (
+                                <button
+                                  key={pc}
+                                  type="button"
+                                  disabled={!canAccessSettings}
+                                  onClick={() => {
+                                    setPieceCount(pc);
+                                    broadcastRoomConfig(selectedBoardSkin, playerCount, pc, winRule);
+                                  }}
+                                  className={`py-2.5 px-3 rounded-full font-black text-sm sm:text-base flex items-center justify-center gap-1.5 transition-all ${
+                                    active
+                                      ? 'bg-gradient-to-r from-cyan-400 to-emerald-400 text-white border border-cyan-100 shadow-[0_0_16px_rgba(34,211,238,0.7)] scale-105'
+                                      : 'bg-emerald-950/45 border border-white/15 text-emerald-100/80 hover:bg-emerald-950/65'
+                                  } ${canAccessSettings ? 'cursor-pointer active:scale-95' : 'cursor-default'}`}
+                                >
+                                  {active && <span className="text-xs font-black">✓</span>}
+                                  <span>{pc}</span>
+                                  <span className="text-xs opacity-85">♟️</span>
+                                </button>
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
                     </div>
                   )}
 
-                  {/* STEP 3: Choose Seat Color, Join, Search Online, Add Bot & Share Invite */}
+                  {/* STEP 3: Owned Boards & Dice (Glossy Cards matching Reference 4) */}
                   {setupStep === 3 && (
-                    <div className="flex-1 min-h-0 flex flex-col justify-center gap-2">
-                      <div className="flex items-center justify-between text-[10px] font-black text-slate-300">
-                        <span>🪑 {lang === 'ar' ? '3. اختر مقعدك أو ابحث عن لاعبين:' : '3. Pick Seat or Find Players:'}</span>
+                    <div className="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-y-auto no-scrollbar">
+                      {/* Owned Boards */}
+                      <div className="space-y-1.5">
+                        <div className="flex items-center justify-between text-[10px] sm:text-xs font-black text-slate-200">
+                          <span>🎨 {lang === 'ar' ? '3. اختر شكل الترابيزة:' : '3. Choose Your Board:'}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setStoreTab('board');
+                              setShowStoreModal(true);
+                            }}
+                            className="px-2.5 py-1 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 text-[10px] font-black cursor-pointer shadow"
+                          >
+                            🛒 {lang === 'ar' ? 'المتجر' : 'Store'}
+                          </button>
+                        </div>
+
+                        <div className="grid grid-cols-4 gap-2">
+                          {unlockedBoards.map((themeKey) => {
+                            const skin = BOARD_SKINS[themeKey];
+                            if (!skin) return null;
+                            const active = selectedBoardSkin === themeKey;
+                            const cardGrad = boardCardGradients[themeKey] || 'from-slate-600 via-slate-700 to-slate-900 border-slate-400/60';
+                            return (
+                              <button
+                                key={themeKey}
+                                type="button"
+                                onClick={() => handleSelectTheme(themeKey)}
+                                className={`relative overflow-hidden rounded-2xl border-2 bg-gradient-to-b ${cardGrad} p-1.5 flex flex-col items-center justify-between gap-1 cursor-pointer transition-all min-h-[78px] sm:min-h-[96px] ${
+                                  active
+                                    ? 'ring-2 ring-amber-200 shadow-[0_0_20px_rgba(251,191,36,0.6)] scale-[1.03]'
+                                    : 'opacity-85 hover:opacity-100'
+                                }`}
+                              >
+                                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0.05)_48%,transparent_50%)]" />
+                                <div className="pointer-events-none absolute inset-1 rounded-xl border border-white/20" />
+                                {active && (
+                                  <span className="absolute top-1 left-1 z-10 w-4 h-4 rounded-full bg-amber-300 text-slate-950 text-[10px] font-black flex items-center justify-center shadow">
+                                    ✓
+                                  </span>
+                                )}
+                                <div className="relative w-full flex-1 flex items-center justify-center overflow-hidden rounded-lg">
+                                  {skin.image ? (
+                                    <img src={skin.image} alt={skin.nameEn} className="w-full h-10 sm:h-12 object-cover rounded-lg border border-white/25 shadow" />
+                                  ) : (
+                                    <span className="text-2xl sm:text-3xl drop-shadow-[0_4px_6px_rgba(0,0,0,0.45)]">{skin.icon}</span>
+                                  )}
+                                </div>
+                                <span className="relative text-[9px] sm:text-[10px] font-black text-white drop-shadow truncate w-full text-center">
+                                  {lang === 'ar' ? skin.nameAr.split(' ')[0] : skin.nameEn.split(' ')[0]}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+
+                      {/* Owned Dice */}
+                      <div className="space-y-1.5">
+                        <span className="text-[10px] sm:text-xs font-black text-slate-200 block">
+                          🎲 {lang === 'ar' ? 'النرد المتاح معك:' : 'Your Dice:'}
+                        </span>
+                        <div className="grid grid-cols-4 gap-1.5">
+                          {unlockedDice.map((diceKey) => {
+                            const dSkin = DICE_SKINS[diceKey];
+                            if (!dSkin) return null;
+                            const active = selectedDiceSkin === diceKey;
+                            return (
+                              <button
+                                key={diceKey}
+                                type="button"
+                                onClick={() => handleSelectOrBuyDice(diceKey)}
+                                className={`relative overflow-hidden p-1.5 rounded-xl border-2 flex flex-col items-center gap-1 cursor-pointer transition-all ${
+                                  active
+                                    ? 'bg-gradient-to-b from-amber-400/35 to-amber-700/40 border-amber-300 text-amber-100 shadow-[0_0_14px_rgba(251,191,36,0.45)]'
+                                    : 'bg-slate-900/75 border-slate-700 text-slate-300 hover:border-slate-500'
+                                }`}
+                              >
+                                <div className={`w-6 h-6 rounded-[5px] border p-1 grid grid-cols-2 grid-rows-2 justify-items-center items-center ${dSkin.faceCls}`}>
+                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
+                                </div>
+                                <span className="text-[8px] sm:text-[9px] font-black truncate w-full text-center">
+                                  {lang === 'ar' ? dSkin.nameAr.split(' ')[0] : dSkin.nameEn.split(' ')[0]}
+                                </span>
+                              </button>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* STEP 4: Seat Color Selection + Per-Player Ready + PLAY (Matching Reference 3) */}
+                  {setupStep === 4 && (
+                    <div className="flex-1 min-h-0 flex flex-col justify-between gap-2">
+                      <div className="flex items-center justify-between text-[10px] sm:text-xs font-black text-slate-200">
+                        <span>🪑 {lang === 'ar' ? '4. اختر لونك واعمل جاهز ثم بلاي:' : '4. Pick Color, Ready & Play:'}</span>
                         {canAccessSettings && (
                           <label className="flex items-center gap-1 text-[9px] text-amber-300 cursor-pointer select-none">
                             <input
@@ -5549,13 +5704,38 @@ function LudoApp() {
                         )}
                       </div>
 
-                      <div className="grid grid-cols-2 gap-1.5">
+                      {/* 2x2 Glossy Colored Seat Bars */}
+                      <div className="grid grid-cols-2 gap-2">
                         {(
                           [
-                            { color: 'red' as PlayerColor, labelAr: 'الأحمر', labelEn: 'Red', cls: 'border-rose-500/50 bg-rose-950/35', dot: 'bg-rose-500' },
-                            { color: 'yellow' as PlayerColor, labelAr: 'الأصفر', labelEn: 'Yellow', cls: 'border-amber-400/50 bg-amber-950/35', dot: 'bg-amber-400' },
-                            { color: 'green' as PlayerColor, labelAr: 'الأخضر', labelEn: 'Green', cls: 'border-emerald-500/50 bg-emerald-950/35', dot: 'bg-emerald-500' },
-                            { color: 'blue' as PlayerColor, labelAr: 'الأزرق', labelEn: 'Blue', cls: 'border-blue-500/50 bg-blue-950/35', dot: 'bg-blue-500' },
+                            {
+                              color: 'red' as PlayerColor,
+                              labelAr: 'الأحمر',
+                              labelEn: 'Red',
+                              barCls: 'bg-gradient-to-b from-rose-500 via-rose-600 to-red-800 border-rose-300/80',
+                              dot: 'bg-rose-300',
+                            },
+                            {
+                              color: 'yellow' as PlayerColor,
+                              labelAr: 'الأصفر',
+                              labelEn: 'Yellow',
+                              barCls: 'bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 border-amber-200/80',
+                              dot: 'bg-amber-200',
+                            },
+                            {
+                              color: 'green' as PlayerColor,
+                              labelAr: 'الأخضر',
+                              labelEn: 'Green',
+                              barCls: 'bg-gradient-to-b from-lime-400 via-emerald-500 to-green-700 border-emerald-200/80',
+                              dot: 'bg-emerald-200',
+                            },
+                            {
+                              color: 'blue' as PlayerColor,
+                              labelAr: 'الأزرق',
+                              labelEn: 'Blue',
+                              barCls: 'bg-gradient-to-b from-sky-400 via-blue-600 to-indigo-800 border-sky-300/80',
+                              dot: 'bg-sky-200',
+                            },
                           ] as const
                         )
                           .filter((slot) => activeSeatColors.includes(slot.color))
@@ -5563,46 +5743,48 @@ function LudoApp() {
                             const occupant = tableSeats[slot.color];
                             const isMine = occupant?.id === (userProfile?.id || '12842582');
                             const isSearchingThis = searchingSeatColor === slot.color;
+                            const isSeatReady = occupant ? (occupant.isBot ? true : !!readySeats[slot.color]) : false;
                             return (
                               <div
                                 key={slot.color}
-                                className={`rounded-xl border p-1.5 flex items-center justify-between gap-1.5 min-h-[48px] ${slot.cls}`}
+                                className={`relative overflow-hidden rounded-2xl border-2 p-2 flex items-center justify-between gap-1.5 min-h-[60px] shadow-lg ${slot.barCls}`}
                               >
-                                <div className="flex items-center gap-1.5 min-w-0 flex-1">
+                                <div className="pointer-events-none absolute inset-0 bg-[linear-gradient(135deg,rgba(255,255,255,0.28)_0%,rgba(255,255,255,0.06)_48%,transparent_50%)]" />
+
+                                <div className="relative flex items-center gap-1.5 min-w-0 flex-1">
                                   {occupant ? (
                                     <>
                                       <img
                                         src={occupant.avatar || '/laugh_emote.png'}
                                         alt={occupant.name}
-                                        className="w-7 h-7 rounded-full object-cover border border-white/30 shrink-0 bg-slate-900"
+                                        className="w-8 h-8 rounded-full object-cover ring-2 ring-amber-300 shrink-0 bg-slate-900"
                                       />
                                       <div className="min-w-0 text-right">
-                                        <div className="text-[10px] font-black text-white truncate flex items-center gap-1">
-                                          <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${slot.dot}`} />
-                                          <span className="truncate">{occupant.name}</span>
+                                        <div className="text-[10px] sm:text-xs font-black text-white truncate drop-shadow">
+                                          {occupant.name}
                                         </div>
-                                        <span className="text-[8px] text-slate-300 block">
+                                        <span className="text-[8px] sm:text-[9px] font-bold text-white/90 block drop-shadow">
                                           {occupant.isBot ? '🤖 بوت' : occupant.isHost ? '👑 المالك' : isMine ? '✨ أنت' : '⚔️ لاعب'}
                                         </span>
                                       </div>
                                     </>
                                   ) : (
                                     <div className="flex items-center gap-1.5 min-w-0">
-                                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 ${slot.dot}`} />
-                                      <span className="text-[10px] font-bold text-slate-300 truncate">
-                                        {lang === 'ar' ? `${slot.labelAr}` : `${slot.labelEn}`}
+                                      <span className={`w-2.5 h-2.5 rounded-full shrink-0 shadow ${slot.dot}`} />
+                                      <span className="text-[10px] sm:text-xs font-black text-white drop-shadow truncate">
+                                        {lang === 'ar' ? `${slot.labelAr} (فاضي)` : `${slot.labelEn} (Empty)`}
                                       </span>
                                     </div>
                                   )}
                                 </div>
 
-                                <div className="flex items-center gap-1 shrink-0">
+                                <div className="relative flex items-center gap-1 shrink-0">
                                   {!occupant ? (
                                     <>
                                       <button
                                         type="button"
                                         onClick={() => handleTakePlayerSeat(slot.color)}
-                                        className="px-2 py-1 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-slate-950 font-black text-[9px] cursor-pointer active:scale-95"
+                                        className="px-2.5 py-1 rounded-xl bg-emerald-400 hover:bg-emerald-300 text-slate-950 font-black text-[10px] shadow cursor-pointer active:scale-95"
                                       >
                                         {lang === 'ar' ? 'انضم' : 'Join'}
                                       </button>
@@ -5625,10 +5807,10 @@ function LudoApp() {
                                                   : `🔍 Searching server for a player for ${slot.labelEn}...`)
                                           );
                                         }}
-                                        className={`px-1.5 py-1 rounded-lg border font-black text-[9px] cursor-pointer transition-all ${
+                                        className={`w-7 h-7 rounded-xl border flex items-center justify-center text-[11px] cursor-pointer transition-all ${
                                           isSearchingThis
-                                            ? 'bg-sky-500/30 border-sky-400 text-sky-200 animate-pulse'
-                                            : 'bg-slate-800 hover:bg-slate-700 text-sky-300 border-white/15'
+                                            ? 'bg-sky-500/40 border-sky-200 text-white animate-pulse'
+                                            : 'bg-slate-900/80 hover:bg-slate-900 text-sky-300 border-white/25'
                                         }`}
                                         title={lang === 'ar' ? 'بحث عن لاعب من السيرفر' : 'Search server for player'}
                                       >
@@ -5638,7 +5820,7 @@ function LudoApp() {
                                         <button
                                           type="button"
                                           onClick={() => handleToggleBotOnSeat(slot.color)}
-                                          className="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-amber-300 border border-white/15 font-black text-[9px] cursor-pointer"
+                                          className="w-7 h-7 rounded-xl bg-slate-900/80 hover:bg-slate-900 text-amber-300 border border-white/25 flex items-center justify-center text-[11px] cursor-pointer"
                                           title={lang === 'ar' ? 'إضافة بوت' : 'Add Bot'}
                                         >
                                           🤖
@@ -5647,11 +5829,41 @@ function LudoApp() {
                                     </>
                                   ) : (
                                     <>
+                                      {/* Per-player Ready toggle / status inside their colored seat card */}
+                                      {isMine ? (
+                                        <button
+                                          type="button"
+                                          onClick={() =>
+                                            setReadySeats((prev) => ({
+                                              ...prev,
+                                              [slot.color]: !prev[slot.color],
+                                            }))
+                                          }
+                                          className={`px-2 py-1 rounded-xl font-black text-[9px] sm:text-[10px] cursor-pointer transition-all active:scale-95 shadow ${
+                                            isSeatReady
+                                              ? 'bg-emerald-300 text-slate-950 border border-white/70'
+                                              : 'bg-slate-950/85 text-amber-300 border border-amber-300/80 animate-pulse'
+                                          }`}
+                                        >
+                                          {isSeatReady ? (lang === 'ar' ? 'جاهز ✓' : 'Ready ✓') : (lang === 'ar' ? 'جاهز؟' : 'Ready?')}
+                                        </button>
+                                      ) : (
+                                        <span
+                                          className={`px-1.5 py-0.5 rounded-lg text-[8px] font-black border ${
+                                            isSeatReady
+                                              ? 'bg-emerald-300/90 text-slate-950 border-white/60'
+                                              : 'bg-slate-950/75 text-slate-300 border-white/20'
+                                          }`}
+                                        >
+                                          {isSeatReady ? '✓' : '⏳'}
+                                        </span>
+                                      )}
+
                                       {isMine && (
                                         <button
                                           type="button"
                                           onClick={handleLeavePlayerSeat}
-                                          className="px-1.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-[8px] cursor-pointer border border-white/15"
+                                          className="px-2 py-1 rounded-xl bg-slate-900/85 hover:bg-slate-900 text-white font-bold text-[9px] cursor-pointer border border-white/25"
                                         >
                                           {lang === 'ar' ? 'قيام' : 'Leave'}
                                         </button>
@@ -5660,7 +5872,7 @@ function LudoApp() {
                                         <button
                                           type="button"
                                           onClick={() => handleRemoveFromSeat(slot.color)}
-                                          className="px-1.5 py-1 rounded-lg bg-rose-600/85 hover:bg-rose-500 text-white font-black text-[9px] cursor-pointer active:scale-95"
+                                          className="w-6 h-6 rounded-xl bg-slate-950/80 hover:bg-rose-700 text-white font-black text-[10px] cursor-pointer border border-white/20"
                                         >
                                           ✕
                                         </button>
@@ -5673,202 +5885,56 @@ function LudoApp() {
                           })}
                       </div>
 
-                      <button
-                        type="button"
-                        onClick={async () => {
-                          const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}&winRule=${winRule}`;
-                          const shareText = lang === 'ar'
-                            ? `تعالى العب معايا لودو في غرفة "${roomTitle}"!`
-                            : `Join my Ludo match in "${roomTitle}"!`;
-                          try {
-                            if (navigator.share) {
-                              await navigator.share({ title: roomTitle, text: shareText, url: shareUrl });
-                              return;
-                            }
-                          } catch {}
-                          try {
-                            await navigator.clipboard.writeText(shareUrl);
-                            setStatusMessage(
-                              lang === 'ar'
-                                ? '📤 تم نسخ رابط الغرفة! ابعته لصديقك ليدخل معاك فورًا.'
-                                : '📤 Room invite link copied!'
-                            );
-                          } catch {}
-                        }}
-                        className="w-full py-1.5 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-[11px] shadow cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 border border-sky-300/40"
-                      >
-                        <span>📤</span>
-                        <span>{lang === 'ar' ? 'دعوة صديق (مشاركة رابط الغرفة)' : 'Invite Friend (Share Link)'}</span>
-                      </button>
-                    </div>
-                  )}
-
-                  {/* STEP 4: Owned Boards & Dice + Player Ready Status */}
-                  {setupStep === 4 && (
-                    <div className="flex-1 min-h-0 flex flex-col justify-between gap-2 overflow-y-auto no-scrollbar">
-                      {/* Owned Boards */}
-                      <div className="space-y-1">
-                        <div className="flex items-center justify-between text-[10px] font-black text-slate-300">
-                          <span>🎨 {lang === 'ar' ? 'الترابيزة المتاحة:' : 'Your Boards:'}</span>
+                      {/* Invite + PLAY Action Row */}
+                      <div className="flex items-center gap-2 pt-1">
+                        {canAccessSettings ? (
                           <button
                             type="button"
-                            onClick={() => {
-                              setStoreTab('board');
-                              setShowStoreModal(true);
-                            }}
-                            className="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-300 text-[9px] font-black cursor-pointer"
+                            disabled={!allHumansReady}
+                            onClick={() => setShowPreMatchIntro(true)}
+                            className="flex-1 py-2.5 px-4 rounded-2xl bg-gradient-to-r from-emerald-400 via-teal-400 to-emerald-500 hover:from-emerald-300 hover:to-teal-300 text-slate-950 font-black text-xs sm:text-sm shadow-[0_0_24px_rgba(16,185,129,0.5)] cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2 border border-emerald-200/70"
                           >
-                            🛒 {lang === 'ar' ? 'المتجر' : 'Store'}
+                            <span>▶️</span>
+                            <span>
+                              {allHumansReady
+                                ? (lang === 'ar' ? 'بلاي — ابدأ الجيم الآن!' : 'PLAY — Start Match!')
+                                : (lang === 'ar' ? 'اضغط جاهز في مقعدك أولاً' : 'Click Ready in your seat first')}
+                            </span>
                           </button>
-                        </div>
-                        <div className="grid grid-cols-4 gap-1">
-                          {unlockedBoards.map((themeKey) => {
-                            const skin = BOARD_SKINS[themeKey];
-                            if (!skin) return null;
-                            const active = selectedBoardSkin === themeKey;
-                            return (
-                              <button
-                                key={themeKey}
-                                type="button"
-                                onClick={() => handleSelectTheme(themeKey)}
-                                className={`p-1 rounded-xl border flex flex-col items-center gap-0.5 cursor-pointer transition-all ${
-                                  active ? 'bg-emerald-500/25 border-emerald-400 text-emerald-200 ring-1 ring-emerald-400' : 'bg-slate-900/70 border-slate-800 text-slate-400'
-                                }`}
-                              >
-                                {skin.image ? (
-                                  <img src={skin.image} alt={skin.nameEn} className="w-full h-6 rounded-md object-cover" />
-                                ) : (
-                                  <div className="w-full h-6 rounded-md flex items-center justify-center text-xs" style={{ background: skin.previewGradient }}>
-                                    {skin.icon}
-                                  </div>
-                                )}
-                                <span className="text-[8px] font-black truncate w-full text-center">{skin.icon}</span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
+                        ) : (
+                          <div className="flex-1 py-2.5 px-3 rounded-2xl bg-slate-900/90 border border-amber-400/35 text-amber-200 text-[10px] font-bold text-center">
+                            ⏳ {lang === 'ar' ? 'اعمل جاهز في مقعدك وانتظر المالك يضغط بلاي' : 'Click Ready & wait for Host'}
+                          </div>
+                        )}
 
-                      {/* Owned Dice */}
-                      <div className="space-y-1">
-                        <span className="text-[10px] font-black text-slate-300 block">
-                          🎲 {lang === 'ar' ? 'النرد المتاح معك:' : 'Your Dice:'}
-                        </span>
-                        <div className="grid grid-cols-4 gap-1">
-                          {unlockedDice.map((diceKey) => {
-                            const dSkin = DICE_SKINS[diceKey];
-                            if (!dSkin) return null;
-                            const active = selectedDiceSkin === diceKey;
-                            return (
-                              <button
-                                key={diceKey}
-                                type="button"
-                                onClick={() => handleSelectOrBuyDice(diceKey)}
-                                className={`p-1 rounded-xl border flex flex-col items-center gap-0.5 cursor-pointer transition-all ${
-                                  active ? 'bg-amber-500/25 border-amber-400 text-amber-200 ring-1 ring-amber-400' : 'bg-slate-900/70 border-slate-800 text-slate-400'
-                                }`}
-                              >
-                                <div className={`w-6 h-6 rounded-[5px] border p-1 grid grid-cols-2 grid-rows-2 justify-items-center items-center ${dSkin.faceCls}`}>
-                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
-                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
-                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
-                                  <div className={`w-1.5 h-1.5 ${dSkin.pipShapeCls} ${dSkin.pipCls}`} />
-                                </div>
-                                <span className="text-[8px] font-black truncate w-full text-center">
-                                  {lang === 'ar' ? dSkin.nameAr.split(' ')[0] : dSkin.nameEn.split(' ')[0]}
-                                </span>
-                              </button>
-                            );
-                          })}
-                        </div>
-                      </div>
-
-                      {/* Ready Status for Players */}
-                      <div className="bg-slate-900/80 border border-slate-800 rounded-xl p-1.5 space-y-1">
-                        <div className="flex items-center justify-between">
-                          <span className="text-[9px] font-black text-slate-300">
-                            ✅ {lang === 'ar' ? 'حالة جاهزية اللاعبين:' : 'Players Ready:'}
-                          </span>
-                          <button
-                            type="button"
-                            onClick={() =>
-                              setReadySeats((prev) => ({
-                                ...prev,
-                                [myCol]: !prev[myCol],
-                              }))
-                            }
-                            className={`px-3 py-1 rounded-lg text-[10px] font-black cursor-pointer transition-all active:scale-95 ${
-                              isMySeatReady
-                                ? 'bg-emerald-500 text-slate-950 shadow-[0_0_10px_rgba(16,185,129,0.5)]'
-                                : 'bg-amber-500 hover:bg-amber-400 text-slate-950 animate-pulse'
-                            }`}
-                          >
-                            {isMySeatReady ? (lang === 'ar' ? 'جاهز ✓' : 'Ready ✓') : (lang === 'ar' ? 'اضغط جاهز!' : 'Click Ready!')}
-                          </button>
-                        </div>
-                        <div className="flex flex-wrap gap-1">
-                          {activeSeatColors.map((col) => {
-                            const occ = tableSeats[col];
-                            const ready = occ ? (occ.isBot ? true : !!readySeats[col]) : false;
-                            return (
-                              <span
-                                key={`ready-${col}`}
-                                className={`px-2 py-0.5 rounded-full text-[8px] font-black border ${
-                                  ready
-                                    ? 'bg-emerald-500/20 border-emerald-400/60 text-emerald-300'
-                                    : 'bg-slate-950 border-slate-700 text-slate-400'
-                                }`}
-                              >
-                                {occ ? occ.name : col} {ready ? '✓' : '⏳'}
-                              </span>
-                            );
-                          })}
-                        </div>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* STEP 5: PLAY Confirmation */}
-                  {setupStep === 5 && (
-                    <div className="flex-1 min-h-0 flex flex-col items-center justify-center gap-3 text-center">
-                      <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-emerald-500/30 to-amber-500/20 border border-emerald-400/60 flex items-center justify-center text-3xl shadow-[0_0_25px_rgba(16,185,129,0.35)]">
-                        🚀
-                      </div>
-                      <div className="space-y-1">
-                        <h3 className="text-sm sm:text-base font-black text-white">
-                          {lang === 'ar' ? 'كل شيء جاهز للمواجهة!' : 'Ready to Launch!'}
-                        </h3>
-                        <p className="text-[10px] text-slate-300 font-bold">
-                          {warMode ? '⚔️ الحرب' : winRule === 'first' ? '⚡ السريع' : '🏆 الكلاسيك'} • {playerCount}{' '}
-                          {lang === 'ar' ? 'لاعبين' : 'P'} • {pieceCount}♟️ • {BOARD_SKINS[selectedBoardSkin]?.icon}
-                        </p>
-                      </div>
-
-                      {!allHumansReady && (
                         <button
                           type="button"
-                          onClick={() => setReadySeats((prev) => ({ ...prev, [myCol]: true }))}
-                          className="px-4 py-1.5 rounded-xl bg-amber-500 hover:bg-amber-400 text-slate-950 font-black text-xs cursor-pointer animate-bounce"
+                          onClick={async () => {
+                            const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}&winRule=${winRule}`;
+                            const shareText = lang === 'ar'
+                              ? `تعالى العب معايا لودو في غرفة "${roomTitle}"!`
+                              : `Join my Ludo match in "${roomTitle}"!`;
+                            try {
+                              if (navigator.share) {
+                                await navigator.share({ title: roomTitle, text: shareText, url: shareUrl });
+                                return;
+                              }
+                            } catch {}
+                            try {
+                              await navigator.clipboard.writeText(shareUrl);
+                              setStatusMessage(
+                                lang === 'ar'
+                                  ? '📤 تم نسخ رابط الغرفة! ابعته لصديقك ليدخل معاك فورًا.'
+                                  : '📤 Room invite link copied!'
+                              );
+                            } catch {}
+                          }}
+                          className="shrink-0 py-2.5 px-3 rounded-2xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-[11px] shadow cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 border border-sky-300/40"
                         >
-                          ✅ {lang === 'ar' ? 'تأكيد جاهزيتي الآن' : 'Confirm Ready Now'}
+                          <span>📤</span>
+                          <span>{lang === 'ar' ? 'دعوة' : 'Invite'}</span>
                         </button>
-                      )}
-
-                      {canAccessSettings ? (
-                        <button
-                          type="button"
-                          disabled={!allHumansReady}
-                          onClick={() => setShowPreMatchIntro(true)}
-                          className="w-full max-w-xs py-3 px-6 rounded-2xl bg-gradient-to-r from-emerald-500 via-teal-400 to-emerald-600 hover:from-emerald-400 hover:to-teal-300 text-slate-950 font-black text-sm shadow-[0_0_25px_rgba(16,185,129,0.5)] cursor-pointer active:scale-95 disabled:opacity-45 disabled:cursor-not-allowed flex items-center justify-center gap-2"
-                        >
-                          <span>▶️</span>
-                          <span>{lang === 'ar' ? 'بلاي — ابدأ الجيم الآن!' : 'PLAY — Start Match!'}</span>
-                        </button>
-                      ) : (
-                        <div className="w-full max-w-xs py-2.5 px-3 rounded-xl bg-slate-900/90 border border-amber-400/30 text-amber-200 text-[10px] font-bold">
-                          ⏳ {lang === 'ar' ? 'بانتظار صاحب الغرفة للضغط على بلاي' : 'Waiting for Host to press PLAY'}
-                        </div>
-                      )}
+                      </div>
                     </div>
                   )}
 
@@ -5877,20 +5943,20 @@ function LudoApp() {
                     <button
                       type="button"
                       disabled={setupStep === 1}
-                      onClick={() => setSetupStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4 | 5) : s))}
+                      onClick={() => setSetupStep((s) => (s > 1 ? ((s - 1) as 1 | 2 | 3 | 4) : s))}
                       className="px-3 py-1.5 rounded-xl bg-slate-900 hover:bg-slate-800 border border-slate-700 text-slate-200 font-black text-[10px] cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed"
                     >
                       {lang === 'ar' ? '→ السابق' : '← Back'}
                     </button>
 
                     <span className="text-[10px] font-black text-slate-400">
-                      {setupStep} / 5
+                      {setupStep} / 4
                     </span>
 
-                    {setupStep < 5 ? (
+                    {setupStep < 4 ? (
                       <button
                         type="button"
-                        onClick={() => setSetupStep((s) => (s < 5 ? ((s + 1) as 1 | 2 | 3 | 4 | 5) : s))}
+                        onClick={() => setSetupStep((s) => (s < 4 ? ((s + 1) as 1 | 2 | 3 | 4) : s))}
                         className="px-4 py-1.5 rounded-xl bg-gradient-to-r from-amber-500 to-yellow-500 hover:from-amber-400 hover:to-yellow-400 text-slate-950 font-black text-[10px] shadow cursor-pointer active:scale-95"
                       >
                         {lang === 'ar' ? 'التالي ←' : 'Next →'}
