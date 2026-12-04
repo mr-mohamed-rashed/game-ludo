@@ -38,6 +38,7 @@ import {
   DiceTheme,
 } from './ludoConstants';
 import { MythicSplashScreenIntro } from './ludoSplashIntro';
+import { LudoDiceIntro } from './ludoDiceIntro';
 import {
   playGiftSound as playGiftSoundAudio,
   playCoinChime as playCoinChimeAudio,
@@ -123,7 +124,8 @@ function LudoApp() {
   const [gameStarted, setGameStarted] = useState<boolean>(false); // Inside room screen vs Lobby
   const [matchActive, setMatchActive] = useState<boolean>(false); // Active Ludo match inside the open room
   const [myOwnerRoom, setMyOwnerRoom] = useState<PersistentOwnerRoom | null>(null);
-  const [showCinematicIntro, setShowCinematicIntro] = useState<boolean>(true);
+  const [showCinematicIntro, setShowCinematicIntro] = useState<boolean>(false);
+  const [showPreMatchIntro, setShowPreMatchIntro] = useState<boolean>(false);
   const [showRoomSettingsModal, setShowRoomSettingsModal] = useState<boolean>(false);
   const [editRoomName, setEditRoomName] = useState<string>('');
   const [editWallpaperId, setEditWallpaperId] = useState<string>('royal_gold');
@@ -4548,7 +4550,16 @@ function LudoApp() {
         </div>
       )}
 
-      {showCinematicIntro ? (
+      {showPreMatchIntro ? (
+        <LudoDiceIntro
+          onComplete={() => {
+            setShowPreMatchIntro(false);
+            startMatchFromRoom(true);
+          }}
+          lang={lang}
+          isMuted={isMuted}
+        />
+      ) : showCinematicIntro ? (
         <MythicSplashScreenIntro
           onComplete={() => {
             setShowCinematicIntro(false);
@@ -5697,7 +5708,7 @@ function LudoApp() {
                   {canAccessSettings ? (
                     <button
                       type="button"
-                      onClick={() => startMatchFromRoom(true)}
+                      onClick={() => setShowPreMatchIntro(true)}
                       className="flex-1 py-2 px-4 rounded-xl bg-gradient-to-r from-emerald-500 via-teal-500 to-emerald-600 hover:from-emerald-400 hover:to-teal-400 text-slate-950 font-black text-xs shadow-lg cursor-pointer active:scale-98 flex items-center justify-center gap-1.5"
                     >
                       <span>🚀</span>
