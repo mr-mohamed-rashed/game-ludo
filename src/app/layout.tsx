@@ -2,8 +2,19 @@ import type { Metadata } from 'next';
 import './globals.css';
 
 export const metadata: Metadata = {
-  title: '🎲 لودو الممالك الأسطورية | Mythical Ludo',
-  description: 'لعبة اللودو الكلاسيكية بتصميم فلكي أسطوري ومؤثرات حماسية',
+  title: '🎲 لودو اسبارك | Ludo Spark',
+  description: 'العب لودو اسبارك أونلاين مع أصدقائك بدعوة فورية وغرف صوتية حماسية!',
+  openGraph: {
+    title: '🎲 لودو اسبارك | Ludo Spark',
+    description: 'العب لودو اسبارك أونلاين مع أصدقائك بدعوة فورية وغرف صوتية حماسية!',
+    type: 'website',
+    locale: 'ar_EG',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: '🎲 لودو اسبارك | Ludo Spark',
+    description: 'العب لودو اسبارك أونلاين مع أصدقائك بدعوة فورية وغرف صوتية حماسية!',
+  },
 };
 
 export default function RootLayout({

@@ -478,7 +478,7 @@ export function RulesModal({ lang, open, onClose }: { lang: string; open: boolea
         <div className="flex items-center justify-between border-b border-slate-800 pb-2.5">
           <div className="flex items-center gap-2 text-amber-300 font-black text-sm">
             <HelpQuestionIcon className="w-5 h-5" />
-            <span>{lang === 'ar' ? 'قواعد ودليل لودو الممالك' : 'Mythical Ludo Rules'}</span>
+            <span>{lang === 'ar' ? 'قواعد ودليل لودو اسبارك' : 'Ludo Spark Rules'}</span>
           </div>
           <button
             type="button"

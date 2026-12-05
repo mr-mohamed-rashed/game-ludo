@@ -40,6 +40,7 @@ export interface RoomPeerPresence {
   micSeat?: number | null;
   isMuted?: boolean;
   joinedAt: number;
+  roomMeta?: Partial<PersistentOwnerRoom>;
 }
 
 export type LudoRoomEvent =
@@ -769,7 +770,22 @@ export interface PersistentOwnerRoom {
   bannedIds: string[];
   backgroundId?: string;
   announcement?: string;
+  winRule?: 'first' | 'all';
+  piecesCount?: number;
+  status?: 'waiting' | 'in_game';
+  currentPlayers?: number;
   updatedAt: number;
+}
+
+const SHORT_CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+
+/** Generate a short 5-character uppercase alphanumeric room code (e.g. A7X9K). */
+export function generateShortRoomCode(): string {
+  let code = '';
+  for (let i = 0; i < 5; i += 1) {
+    code += SHORT_CODE_CHARS.charAt(Math.floor(Math.random() * SHORT_CODE_CHARS.length));
+  }
+  return code;
 }
 
 export function getOwnerRoomId(ownerId: string): string {
@@ -801,9 +817,79 @@ export function saveOwnerRoomLocal(room: PersistentOwnerRoom) {
         bannedIds: room.bannedIds,
         backgroundId: room.backgroundId,
         announcement: room.announcement,
+        winRule: room.winRule || 'all',
+        piecesCount: room.piecesCount || 4,
+        maxPlayers: room.maxPlayers,
+        stake: room.stake,
+        name: room.name,
+        hostId: room.hostId,
+        hostName: room.hostName,
+        hostAvatar: room.hostAvatar,
       })
     );
   } catch {}
+}
+
+async function fetchRoomMetaFromPresence(
+  client: SupabaseClient,
+  roomId: string,
+  timeoutMs = 1600
+): Promise<Partial<PersistentOwnerRoom> | null> {
+  return new Promise((resolve) => {
+    let settled = false;
+    const probeKey = `probe-${REALTIME_INSTANCE_KEY}-${Math.random().toString(36).slice(2, 7)}`;
+    const ch = client.channel(`ludo-room:${roomId}`, {
+      config: { presence: { key: probeKey } },
+    });
+
+    const finish = (result: Partial<PersistentOwnerRoom> | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      try {
+        void client.removeChannel(ch);
+      } catch {}
+      resolve(result);
+    };
+
+    const timer = setTimeout(() => finish(null), timeoutMs);
+
+    ch.on('presence', { event: 'sync' }, () => {
+      const state = ch.presenceState();
+      const peers: RoomPeerPresence[] = [];
+      for (const list of Object.values(state)) {
+        for (const raw of list as any[]) {
+          if (raw?.id && raw.id !== probeKey) peers.push(raw as RoomPeerPresence);
+        }
+      }
+      if (peers.length === 0) return;
+      const hostPeer = peers.find((p) => p.isHost && p.roomMeta) || peers.find((p) => p.roomMeta);
+      if (hostPeer?.roomMeta) {
+        finish({
+          ...hostPeer.roomMeta,
+          id: roomId,
+          currentPlayers: peers.length,
+        });
+      } else {
+        const firstPeer = peers.find((p) => p.isHost) || peers[0];
+        finish({
+          id: roomId,
+          hostId: firstPeer.id,
+          hostName: firstPeer.username,
+          hostAvatar: firstPeer.avatar,
+          maxPlayers: 4,
+          piecesCount: 4,
+          winRule: 'all',
+          isOpen: true,
+          currentPlayers: peers.length,
+        });
+      }
+    }).subscribe((status) => {
+      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+        finish(null);
+      }
+    });
+  });
 }
 
 export async function fetchRoomMetaFromServer(roomId: string): Promise<Partial<PersistentOwnerRoom> | null> {
@@ -838,9 +924,19 @@ export async function fetchRoomMetaFromServer(roomId: string): Promise<Partial<P
         bannedIds: Array.isArray(data.banned_ids) ? data.banned_ids : [],
         backgroundId: data.background_id || localRaw?.backgroundId,
         announcement: data.announcement || localRaw?.announcement,
+        winRule: data.win_rule === 'first' ? 'first' : data.win_rule === 'all' ? 'all' : (localRaw?.winRule || 'all'),
+        piecesCount: Number(data.pieces_count || localRaw?.piecesCount || 4),
+        status: data.status === 'in_game' ? 'in_game' : 'waiting',
+        currentPlayers: Number(data.current_players || 1),
       };
     }
   } catch {}
+
+  try {
+    const presenceMeta = await fetchRoomMetaFromPresence(client, roomId);
+    if (presenceMeta) return presenceMeta;
+  } catch {}
+
   return localRaw;
 }
 
@@ -849,7 +945,7 @@ export async function saveRoomMetaToServer(room: PersistentOwnerRoom) {
   const client = getLudoSupabaseClient();
   if (!client) return;
   try {
-    await client.from('ludo_rooms').upsert({
+    const { error } = await client.from('ludo_rooms').upsert({
       id: room.id,
       name: room.name,
       host_id: room.hostId,
@@ -857,10 +953,10 @@ export async function saveRoomMetaToServer(room: PersistentOwnerRoom) {
       host_avatar: room.hostAvatar,
       stake: room.stake,
       max_players: room.maxPlayers,
-      pieces_count: 4,
-      win_rule: 'all',
-      status: room.isOpen ? 'waiting' : 'in_game',
-      current_players: 1,
+      pieces_count: room.piecesCount || 4,
+      win_rule: room.winRule || 'all',
+      status: room.status || (room.isOpen ? 'waiting' : 'in_game'),
+      current_players: room.currentPlayers || 1,
       is_open: room.isOpen,
       room_level: room.roomLevel,
       room_xp: room.roomXp,
@@ -870,6 +966,24 @@ export async function saveRoomMetaToServer(room: PersistentOwnerRoom) {
       announcement: room.announcement,
       updated_at: new Date().toISOString(),
     });
+    if (error) {
+      // Fallback to core columns if newer columns (win_rule, pieces_count, etc.) are absent in ludo_rooms
+      await client.from('ludo_rooms').upsert({
+        id: room.id,
+        name: room.name,
+        host_id: room.hostId,
+        host_name: room.hostName,
+        host_avatar: room.hostAvatar,
+        stake: room.stake,
+        max_players: room.maxPlayers,
+        is_open: room.isOpen,
+        room_level: room.roomLevel,
+        room_xp: room.roomXp,
+        room_matches: room.roomMatches,
+        banned_ids: room.bannedIds,
+        updated_at: new Date().toISOString(),
+      });
+    }
   } catch {}
 }
 

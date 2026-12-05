@@ -251,7 +251,7 @@ export function MythicSplashScreenIntro({ onComplete, lang, isMuted }: Cinematic
           <div className="space-y-1 sm:space-y-2 mb-3 sm:mb-4">
             <h1 className="text-xl sm:text-3xl md:text-5xl font-black text-white tracking-wider">Ludo: Mythic Kingdoms</h1>
             <h2 className="text-xl sm:text-3xl md:text-5xl font-black bg-gradient-to-r from-amber-300 via-yellow-200 to-amber-400 bg-clip-text text-transparent">
-              لودو: الممالك الأسطورية
+              لودو اسبارك
             </h2>
           </div>
           <div className="mt-2 px-4 sm:px-6 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/60 flex items-center gap-2">

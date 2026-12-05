@@ -73,6 +73,7 @@ import {
   syncLudoEconomyToServer,
   calculateRoomLevel,
   getOwnerRoomId,
+  generateShortRoomCode,
   loadOwnerRoomLocal,
   fetchRoomMetaFromServer,
   saveRoomMetaToServer,
@@ -85,7 +86,7 @@ import {
 
 export default function LudoPage() {
   return (
-    <Suspense fallback={<div className="flex h-screen items-center justify-center bg-[#031020] text-slate-400 font-sans">جاري تشغيل لودو الممالك...</div>}>
+    <Suspense fallback={<div className="flex h-screen items-center justify-center bg-[#031020] text-slate-400 font-sans">جاري تشغيل لودو اسبارك...</div>}>
       <LudoApp />
     </Suspense>
   );
@@ -106,7 +107,14 @@ function LudoApp() {
   const queryWinRule = searchParams.get('winRule');
   const queryStake = searchParams.get('stake');
   const queryRoomName = searchParams.get('roomName');
-  const queryRoomId = searchParams.get('roomId');
+  const rawInviteParam = searchParams.get('r') || searchParams.get('room');
+  const queryInviteParam = rawInviteParam
+    ? /^[a-z0-9]{5}$/i.test(rawInviteParam.trim())
+      ? rawInviteParam.trim().toUpperCase()
+      : rawInviteParam.trim()
+    : null;
+  const queryRoomId = queryInviteParam || searchParams.get('roomId');
+  const isDirectInviteLink = Boolean(queryInviteParam);
   const queryCoins = searchParams.get('goldCoins');
   const querySkin = (searchParams.get('skin') || searchParams.get('mode') || searchParams.get('theme')) as BoardTheme | null;
   const queryIsHost = searchParams.get('isHost') !== 'false';
@@ -316,7 +324,7 @@ function LudoApp() {
 
   const handleSaveRoomSettings = () => {
     const myId = userProfile?.id || '12842582';
-    const persistentId = getOwnerRoomId(myId);
+    const persistentId = roomId || generateShortRoomCode();
     const existingOwner = loadOwnerRoomLocal(myId);
     const finalName = editRoomName.trim() || (lang === 'ar' ? `غرفة ${userProfile?.username || 'المحارب'} 👑` : `${userProfile?.username || 'Warrior'}'s Room 👑`);
 
@@ -328,6 +336,8 @@ function LudoApp() {
       hostAvatar: userProfile?.avatar || '/laugh_emote.png',
       stake: editStake,
       maxPlayers: editMaxPlayers,
+      piecesCount: pieceCount,
+      winRule,
       isOpen: editIsOpen,
       roomLevel: existingOwner?.roomLevel || 1,
       roomXp: existingOwner?.roomXp || 0,
@@ -374,9 +384,19 @@ function LudoApp() {
   const [winRule, setWinRule] = useState<'first' | 'all'>(initialWinRule);
   const [roomStake, setRoomStake] = useState<number>(queryStake ? parseInt(queryStake, 10) : 50);
   const [roomTitle, setRoomTitle] = useState<string>(
-    queryRoomName || (lang === 'ar' ? 'غرفة لودو الملكية 👑' : 'Royal Ludo Room 👑')
+    queryRoomName || (lang === 'ar' ? 'غرفة لودو اسبارك 👑' : 'Ludo Spark Room 👑')
   );
-  const [roomId, setRoomId] = useState<string>(() => queryRoomId || `R-${Math.floor(1000 + Math.random() * 9000)}`);
+  const [roomId, setRoomId] = useState<string>(() => queryRoomId || generateShortRoomCode());
+  const [inviteJoinLoading, setInviteJoinLoading] = useState<boolean>(() => Boolean(queryInviteParam));
+  const [inviteNamePrompt, setInviteNamePrompt] = useState<{ code: string; roomName: string; hostName: string } | null>(null);
+  const [inviteGuestName, setInviteGuestName] = useState<string>(() => {
+    if (queryUsername) return queryUsername;
+    if (typeof window !== 'undefined') {
+      const saved = localStorage.getItem('ludo_guest_name');
+      if (saved) return saved;
+    }
+    return `لاعب_${Math.floor(100 + Math.random() * 900)}`;
+  });
   const [isRealtimeConnected, setIsRealtimeConnected] = useState<boolean>(false);
   const [realtimePeers, setRealtimePeers] = useState<RoomPeerPresence[]>([]);
   const [liveLobbyRooms, setLiveLobbyRooms] = useState<LiveLobbyRoom[]>([]);
@@ -1092,8 +1112,22 @@ function LudoApp() {
   });
 
   const [userProfile, setUserProfile] = useState<any>(() => {
+    let resolvedId = queryUserId || '12842582';
+    if (!queryUserId && isDirectInviteLink && typeof window !== 'undefined') {
+      try {
+        const savedGuestId = localStorage.getItem('ludo_guest_id');
+        if (savedGuestId) {
+          resolvedId = savedGuestId;
+        } else {
+          resolvedId = `guest-${Math.random().toString(36).slice(2, 10)}`;
+          localStorage.setItem('ludo_guest_id', resolvedId);
+        }
+      } catch {
+        resolvedId = `guest-${Math.random().toString(36).slice(2, 10)}`;
+      }
+    }
     return {
-      id: queryUserId || '12842582',
+      id: resolvedId,
       username: queryUsername || (lang === 'ar' ? 'Ali' : 'Ali'),
       avatar_url: queryAvatar || null,
     };
@@ -1242,7 +1276,7 @@ function LudoApp() {
   // Live Room Ticker & Bottom Interaction States (Yalla Ludo Style)
   const [chatTab, setChatTab] = useState<'all' | 'gift' | 'news'>('all');
   const [chatMessages, setChatMessages] = useState<Array<{ id: string; user?: string; text: string; type: 'chat' | 'gift' | 'system' | 'news' }>>([
-    { id: '1', text: '🎮 مرحباً بكم في غرفة لودو الممالك الرسمية!', type: 'system' },
+    { id: '1', text: '🎮 مرحباً بكم في غرفة لودو اسبارك الرسمية!', type: 'system' },
     { id: '2', user: 'حنين', text: 'نورتى الغرفة يا علي ✨', type: 'chat' },
     { id: '3', text: '🏆 البطولة بدأت، نرد الحظ في الميدان!', type: 'news' }
   ]);
@@ -1625,16 +1659,18 @@ function LudoApp() {
 
   const handleCreateCustomRoom = (role: 'player' | 'spectator') => {
     const myId = userProfile?.id || '12842582';
-    const ownerRoomId = getOwnerRoomId(myId);
     const existing = loadOwnerRoomLocal(myId);
+    const shortCode = existing?.id && /^[A-Z0-9]{5}$/.test(existing.id) ? existing.id : generateShortRoomCode();
     const ownerRoom: PersistentOwnerRoom = {
-      id: ownerRoomId,
+      id: shortCode,
       name: roomTitle,
       hostId: myId,
       hostName: userProfile.username,
       hostAvatar: userProfile.avatar_url || '/laugh_emote.png',
       stake: roomStake,
       maxPlayers: playerCount,
+      piecesCount: pieceCount,
+      winRule,
       isOpen: existing ? existing.isOpen : true,
       roomLevel: existing ? existing.roomLevel : 1,
       roomXp: existing ? existing.roomXp : 0,
@@ -1645,7 +1681,7 @@ function LudoApp() {
     setMyOwnerRoom(ownerRoom);
     void saveRoomMetaToServer(ownerRoom);
 
-    setRoomId(ownerRoomId);
+    setRoomId(shortCode);
     setRoomHostId(myId);
     setRoomHostName(userProfile.username);
     setRoomHostAvatar(userProfile.avatar_url || '/laugh_emote.png');
@@ -1952,6 +1988,87 @@ function LudoApp() {
   };
   startMatchFromRoomRef.current = startMatchFromRoom;
 
+  // Auto-join via ?r=CODE invite link
+  useEffect(() => {
+    if (!isDirectInviteLink || !queryInviteParam) return;
+    let cancelled = false;
+    const inviteCode = queryInviteParam.trim();
+
+    const resolveInvite = async () => {
+      setInviteJoinLoading(true);
+      let meta = await fetchRoomMetaFromServer(inviteCode);
+      if (!meta) {
+        await new Promise((res) => setTimeout(res, 900));
+        if (cancelled) return;
+        meta = await fetchRoomMetaFromServer(inviteCode);
+      }
+      if (cancelled) return;
+
+      if (!meta) {
+        setInviteJoinLoading(false);
+        setLobbyView('rooms');
+        setKickedNotice(
+          lang === 'ar'
+            ? `❌ الغرفة (${inviteCode}) غير موجودة أو انتهت!`
+            : `❌ Room (${inviteCode}) not found or has ended!`
+        );
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+        return;
+      }
+
+      if (meta.isOpen === false || (typeof meta.currentPlayers === 'number' && typeof meta.maxPlayers === 'number' && meta.currentPlayers >= meta.maxPlayers)) {
+        setInviteJoinLoading(false);
+        setLobbyView('rooms');
+        setKickedNotice(
+          lang === 'ar'
+            ? `⚠️ الغرفة (${inviteCode}) ممتلئة أو مغلقة حالياً!`
+            : `⚠️ Room (${inviteCode}) is currently full or closed!`
+        );
+        if (typeof window !== 'undefined') {
+          window.history.replaceState({}, '', window.location.pathname);
+        }
+        return;
+      }
+
+      setRoomId(inviteCode);
+      if (meta.winRule) setWinRule(meta.winRule);
+      if (meta.piecesCount) setPieceCount(meta.piecesCount);
+      if (meta.maxPlayers) setPlayerCount((meta.maxPlayers === 2 ? 2 : meta.maxPlayers === 3 ? 3 : 4) as 2 | 3 | 4);
+      if (typeof meta.stake === 'number') setRoomStake(meta.stake);
+      if (meta.name) setRoomTitle(meta.name);
+      if (meta.hostId) setRoomHostId(meta.hostId);
+      if (meta.hostName) setRoomHostName(meta.hostName);
+      if (meta.hostAvatar) setRoomHostAvatar(meta.hostAvatar);
+      if (meta.backgroundId && ['classic', 'space', 'underwater', 'ancient'].includes(meta.backgroundId)) {
+        setSelectedBoardSkin(meta.backgroundId as BoardTheme);
+      }
+      setUserRole('player');
+      setInviteJoinLoading(false);
+
+      if (queryUsername) {
+        setGameStarted(true);
+        setStatusMessage(
+          lang === 'ar'
+            ? '🎙️ أهلاً بك في الغرفة — اختر مقعدك للعب!'
+            : '🎙️ Welcome to the room — pick a seat to play!'
+        );
+      } else {
+        setInviteNamePrompt({
+          code: inviteCode,
+          roomName: meta.name || (lang === 'ar' ? `غرفة ${inviteCode}` : `Room ${inviteCode}`),
+          hostName: meta.hostName || (lang === 'ar' ? 'المضيف' : 'Host'),
+        });
+      }
+    };
+
+    void resolveInvite();
+    return () => {
+      cancelled = true;
+    };
+  }, [isDirectInviteLink, queryInviteParam]);
+
   // Enter room open (without auto-starting a match) & check room ban/lock/level metadata
   useEffect(() => {
     const myId = userProfile?.id || '12842582';
@@ -1987,11 +2104,40 @@ function LudoApp() {
     roomRealtimeRef.current?.voice.setSpeakerMuted(isMuted);
   }, [isMuted]);
 
+  // Keep live room sync state in a ref so room_sync_request always replies with latest seats/winRule
+  const latestRoomSyncRef = useRef({
+    roomHostId,
+    selectedBoardSkin,
+    playerCount,
+    pieceCount,
+    winRule,
+    tableSeats,
+    roomTitle,
+    roomStake,
+    isRoomLocked,
+    roomHostName,
+    roomHostAvatar,
+  });
+  latestRoomSyncRef.current = {
+    roomHostId,
+    selectedBoardSkin,
+    playerCount,
+    pieceCount,
+    winRule,
+    tableSeats,
+    roomTitle,
+    roomStake,
+    isRoomLocked,
+    roomHostName,
+    roomHostAvatar,
+  };
+
   // Live Multiplayer Room + WebRTC Voice Channel Subscription (Supabase Realtime)
   useEffect(() => {
     const myId = userProfile?.id || '12842582';
     const myName = userProfile?.username || 'Ali';
     const myAvatar = userProfile?.avatar_url || '/laugh_emote.png';
+    const snap = latestRoomSyncRef.current;
 
     const handle = joinLudoRoomRealtime({
       roomId,
@@ -1999,13 +2145,29 @@ function LudoApp() {
         id: myId,
         username: myName,
         avatar: myAvatar,
-        isHost: myId === roomHostId,
+        isHost: myId === snap.roomHostId,
         isMuted: isMicMuted,
         joinedAt: Date.now(),
+        ...(myId === snap.roomHostId
+          ? {
+              roomMeta: {
+                id: roomId,
+                name: snap.roomTitle,
+                hostId: snap.roomHostId,
+                hostName: snap.roomHostName || myName,
+                hostAvatar: snap.roomHostAvatar || myAvatar,
+                stake: snap.roomStake,
+                maxPlayers: snap.playerCount,
+                piecesCount: snap.pieceCount,
+                winRule: snap.winRule,
+                isOpen: !snap.isRoomLocked,
+              },
+            }
+          : {}),
       },
       onConnectionChange: (connected) => {
         setIsRealtimeConnected(connected);
-        if (connected && myId !== roomHostId) {
+        if (connected && myId !== latestRoomSyncRef.current.roomHostId) {
           void handle.sendEvent({
             type: 'room_sync_request',
             senderId: myId,
@@ -2186,19 +2348,20 @@ function LudoApp() {
             return { ...prev, [ev.seatColor]: 'none' };
           });
         } else if (ev.type === 'room_sync_request') {
-          if (myId === roomHostId) {
+          const live = latestRoomSyncRef.current;
+          if (myId === live.roomHostId) {
             void roomRealtimeRef.current?.sendEvent({
               type: 'room_config',
               senderId: myId,
-              boardSkin: selectedBoardSkin,
-              playerCount,
-              piecesCount: pieceCount,
-              winRule,
+              boardSkin: live.selectedBoardSkin,
+              playerCount: live.playerCount,
+              piecesCount: live.pieceCount,
+              winRule: live.winRule,
             });
             void roomRealtimeRef.current?.sendEvent({
               type: 'seat_sync',
               senderId: myId,
-              seats: tableSeats,
+              seats: live.tableSeats,
             });
           }
         } else if (ev.type === 'match_end') {
@@ -2243,6 +2406,48 @@ function LudoApp() {
       if (roomRealtimeRef.current === handle) roomRealtimeRef.current = null;
     };
   }, [roomId, userProfile?.id]);
+
+  // Keep host room metadata (winRule, piecesCount, maxPlayers, open status) synced in DB & Presence
+  useEffect(() => {
+    const myId = userProfile?.id || '12842582';
+    if (!gameStarted || myId !== roomHostId) return;
+    const roomMetaPayload: PersistentOwnerRoom = {
+      id: roomId,
+      name: roomTitle,
+      hostId: roomHostId,
+      hostName: roomHostName || userProfile?.username || 'Ali',
+      hostAvatar: roomHostAvatar || userProfile?.avatar_url || '/laugh_emote.png',
+      stake: roomStake,
+      maxPlayers: playerCount,
+      piecesCount: pieceCount,
+      winRule,
+      isOpen: !isRoomLocked,
+      roomLevel: calculateRoomLevel(roomXp).level,
+      roomXp,
+      roomMatches: roomMatchesCount,
+      bannedIds: bannedUserIds,
+      backgroundId: selectedBoardSkin,
+      status: matchActive ? 'in_game' : 'waiting',
+      currentPlayers: Math.max(1, realtimePeers.length),
+      updatedAt: Date.now(),
+    };
+    void saveRoomMetaToServer(roomMetaPayload);
+    void roomRealtimeRef.current?.updatePresence({
+      isHost: true,
+      roomMeta: roomMetaPayload,
+    });
+  }, [gameStarted, roomId, roomHostId, roomTitle, roomStake, playerCount, pieceCount, winRule, isRoomLocked, selectedBoardSkin, matchActive, realtimePeers.length, userProfile?.id]);
+
+  // Request room sync when non-host enters the room UI (e.g., right after invite name prompt)
+  useEffect(() => {
+    const myId = userProfile?.id || '12842582';
+    if (gameStarted && isRealtimeConnected && myId !== roomHostId) {
+      void roomRealtimeRef.current?.sendEvent({
+        type: 'room_sync_request',
+        senderId: myId,
+      });
+    }
+  }, [gameStarted, isRealtimeConnected, roomHostId, userProfile?.id]);
 
   // Global Lobby Live Rooms Subscription (active ONLY in rooms browser view to avoid background re-renders mid-match)
   useEffect(() => {
@@ -4579,6 +4784,73 @@ function LudoApp() {
         className="hidden"
       />
 
+      {inviteJoinLoading && (
+        <div className="fixed inset-0 z-[125] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center gap-4">
+          <div className="w-12 h-12 rounded-full border-4 border-cyan-400 border-t-transparent animate-spin" />
+          <p className="text-sm font-black text-cyan-200">
+            {lang === 'ar' ? 'جاري التحقق من الغرفة والانضمام...' : 'Verifying room & joining...'}
+          </p>
+        </div>
+      )}
+
+      {inviteNamePrompt && (
+        <div className="fixed inset-0 z-[125] bg-slate-950/95 backdrop-blur-md flex items-center justify-center p-4">
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              const cleanName = inviteGuestName.trim() || `لاعب_${Math.floor(100 + Math.random() * 900)}`;
+              const guestId =
+                userProfile?.id && userProfile.id !== '12842582'
+                  ? userProfile.id
+                  : `guest-${Math.random().toString(36).slice(2, 10)}`;
+              try {
+                localStorage.setItem('ludo_guest_name', cleanName);
+                localStorage.setItem('ludo_guest_id', guestId);
+              } catch {}
+              setUserProfile({
+                id: guestId,
+                username: cleanName,
+                avatar_url: userProfile?.avatar_url || '/laugh_emote.png',
+              });
+              setInviteNamePrompt(null);
+              setUserRole('player');
+              setGameStarted(true);
+              setStatusMessage(
+                lang === 'ar'
+                  ? `🎲 أهلاً ${cleanName}! اختر مقعدك للعب مع ${inviteNamePrompt.hostName}`
+                  : `🎲 Welcome ${cleanName}! Pick a seat to play with ${inviteNamePrompt.hostName}`
+              );
+            }}
+            className="w-full max-w-sm rounded-3xl bg-slate-900 border-2 border-cyan-400/50 p-6 shadow-2xl space-y-4 text-center"
+          >
+            <div className="text-3xl">🎲</div>
+            <h2 className="text-lg font-black text-white">
+              {lang === 'ar' ? 'انضمام لغرفة لودو اسبارك' : 'Join Ludo Spark Room'}
+            </h2>
+            <p className="text-xs text-slate-300">
+              {lang === 'ar'
+                ? `غرفة: ${inviteNamePrompt.roomName} (${inviteNamePrompt.code}) • المضيف: ${inviteNamePrompt.hostName}`
+                : `Room: ${inviteNamePrompt.roomName} (${inviteNamePrompt.code}) • Host: ${inviteNamePrompt.hostName}`}
+            </p>
+            <input
+              type="text"
+              value={inviteGuestName}
+              onChange={(e) => setInviteGuestName(e.target.value)}
+              maxLength={20}
+              placeholder={lang === 'ar' ? 'اكتب اسمك هنا...' : 'Enter your name...'}
+              className="w-full px-4 py-3 rounded-2xl bg-black/60 border border-slate-700 focus:border-cyan-400 outline-none text-sm font-bold text-white text-center"
+              autoFocus
+            />
+            <button
+              type="submit"
+              className="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-400 to-cyan-400 hover:from-emerald-300 hover:to-cyan-300 text-slate-950 font-black text-sm shadow-lg cursor-pointer active:scale-95 transition"
+            >
+              {lang === 'ar' ? '🚀 دخول الغرفة الآن' : '🚀 Join Room Now'}
+            </button>
+          </form>
+        </div>
+      )}
+
       {/* 5-Second Animated Splash Screen / Intro Scene */}
       {kickedNotice && (
         <div className="fixed inset-0 z-[120] bg-slate-950/95 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center gap-4">
@@ -4630,7 +4902,7 @@ function LudoApp() {
                 <div className="text-center sm:text-right">
                   <h2 className="text-lg sm:text-2xl font-black bg-gradient-to-r from-emerald-400 via-amber-300 to-yellow-400 bg-clip-text text-transparent flex items-center gap-2 justify-center sm:justify-start">
                     <span>🎲</span>
-                    <span>{lang === 'ar' ? 'صالة غرف لودو الممالك' : 'Mythical Ludo Rooms Hall'}</span>
+                    <span>{lang === 'ar' ? 'صالة غرف لودو اسبارك' : 'Ludo Spark Rooms Hall'}</span>
                   </h2>
                   <p className="text-xs text-slate-400 mt-0.5">
                     {lang === 'ar' ? 'انضم إلى أي غرفة مباشرة كلاعب أو متفرج، أو أنشئ غرفتك الخاصة 🏰' : 'Join any live room as player or spectator, or create your room 🏰'}
@@ -5945,15 +6217,35 @@ function LudoApp() {
                         <button
                           type="button"
                           onClick={async () => {
-                            const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(roomId)}&winRule=${winRule}`;
+                            const myId = userProfile?.id || '12842582';
+                            void saveRoomMetaToServer({
+                              id: roomId,
+                              name: roomTitle,
+                              hostId: roomHostId || myId,
+                              hostName: roomHostName || userProfile?.username || 'Ali',
+                              hostAvatar: roomHostAvatar || userProfile?.avatar_url || '/laugh_emote.png',
+                              stake: roomStake,
+                              maxPlayers: playerCount,
+                              piecesCount: pieceCount,
+                              winRule,
+                              isOpen: !isRoomLocked,
+                              roomLevel: calculateRoomLevel(roomXp).level,
+                              roomXp,
+                              roomMatches: roomMatchesCount,
+                              bannedIds: bannedUserIds,
+                              status: matchActive ? 'in_game' : 'waiting',
+                              currentPlayers: Math.max(1, realtimePeers.length),
+                              updatedAt: Date.now(),
+                            });
+                            const shareUrl = `${window.location.origin}${window.location.pathname}?r=${encodeURIComponent(roomId)}`;
                             const shareText = lang === 'ar'
-                              ? `تعالى العب معايا لودو اسبارك في غرفة "${roomTitle}"!`
-                              : `Join my Ludo Sparks match in "${roomTitle}"!`;
+                              ? `🎲 تعال العب معايا لودو اسبارك! كود الغرفة: ${roomId}\n${shareUrl}`
+                              : `🎲 Join me in Ludo Spark! Room Code: ${roomId}\n${shareUrl}`;
                             if (window.parent !== window) {
                               window.parent.postMessage(
                                 {
                                   type: 'SHARE_INVITE',
-                                  title: roomTitle,
+                                  title: 'لودو اسبارك | Ludo Spark',
                                   text: shareText,
                                   url: shareUrl,
                                   roomId,
@@ -5964,20 +6256,20 @@ function LudoApp() {
                             }
                             try {
                               if (navigator.share) {
-                                await navigator.share({ title: roomTitle, text: shareText, url: shareUrl });
+                                await navigator.share({ title: 'لودو اسبارك | Ludo Spark', text: shareText, url: shareUrl });
                                 return;
                               }
                             } catch {}
                             if (window.parent === window) {
                               try {
-                                await navigator.clipboard.writeText(`${shareText}\n${shareUrl}`);
+                                await navigator.clipboard.writeText(shareText);
                                 setStatusMessage(
                                   lang === 'ar'
-                                    ? '📤 تم نسخ رابط الغرفة! ابعته لصديقك ليدخل معاك فورًا.'
+                                    ? '📤 تم نسخ رابط الدعوة! ابعته لصديقك ليدخل معاك فورًا.'
                                     : '📤 Room invite link copied!'
                                 );
                               } catch {
-                                window.open(`https://wa.me/?text=${encodeURIComponent(`${shareText}\n${shareUrl}`)}`, '_blank');
+                                window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
                               }
                             }
                           }}
