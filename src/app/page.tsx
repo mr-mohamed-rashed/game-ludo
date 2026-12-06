@@ -129,7 +129,7 @@ function LudoApp() {
 
   // --- Room & Role Architecture (فصل إنشاء الغرفة عن الجيم) ---
   const [lobbyView, setLobbyView] = useState<'rooms' | 'create_room'>('rooms');
-  const [userRole, setUserRole] = useState<'player' | 'spectator'>(queryIsHost ? queryRole : 'spectator');
+  const [userRole, setUserRole] = useState<'player' | 'spectator'>(queryRole);
   const [gameStarted, setGameStarted] = useState<boolean>(false); // Inside room screen vs Lobby
   const [matchActive, setMatchActive] = useState<boolean>(false); // Active Ludo match inside the open room
   const [myOwnerRoom, setMyOwnerRoom] = useState<PersistentOwnerRoom | null>(null);
@@ -6452,14 +6452,7 @@ function LudoApp() {
                               currentPlayers: Math.max(1, realtimePeers.length),
                               updatedAt: Date.now(),
                             });
-                            const shortAvatar = inviterAvatar && !inviterAvatar.startsWith('data:') && inviterAvatar.length < 300 ? inviterAvatar : '';
-                            const qs = new URLSearchParams();
-                            qs.set('hn', inviterName);
-                            if (shortAvatar) qs.set('ha', shortAvatar);
-                            if (roomTitle) qs.set('rn', roomTitle);
-                            if (roomStake) qs.set('s', String(roomStake));
-                            if (playerCount) qs.set('mp', String(playerCount));
-                            const shareUrl = `${window.location.origin}${window.location.pathname}?r=${encodeURIComponent(roomId)}&${qs.toString()}`;
+                            const shareUrl = `${window.location.origin}${window.location.pathname}?r=${encodeURIComponent(roomId)}`;
                             const cardImageUrl = '';
                             const shareText = lang === 'ar'
                               ? `🎲 ${inviterName} يدعوك للعب لودو اسبارك! كود الغرفة: ${roomId}\n${shareUrl}`
