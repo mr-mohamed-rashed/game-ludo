@@ -39,6 +39,7 @@ import {
 } from './ludoConstants';
 import { MythicSplashScreenIntro } from './ludoSplashIntro';
 import { LudoDiceIntro } from './ludoDiceIntro';
+import { generateInviteCardBlob } from './ludoInviteCard';
 import {
   playGiftSound as playGiftSoundAudio,
   playCoinChime as playCoinChimeAudio,
@@ -388,7 +389,7 @@ function LudoApp() {
   );
   const [roomId, setRoomId] = useState<string>(() => queryRoomId || generateShortRoomCode());
   const [inviteJoinLoading, setInviteJoinLoading] = useState<boolean>(() => Boolean(queryInviteParam));
-  const [inviteNamePrompt, setInviteNamePrompt] = useState<{ code: string; roomName: string; hostName: string } | null>(null);
+  const [inviteNamePrompt, setInviteNamePrompt] = useState<{ code: string; roomName: string; hostName: string; hostAvatar?: string } | null>(null);
   const [inviteGuestName, setInviteGuestName] = useState<string>(() => {
     if (queryUsername) return queryUsername;
     if (typeof window !== 'undefined') {
@@ -431,6 +432,17 @@ function LudoApp() {
   const [micRequests, setMicRequests] = useState<Array<{ userId: string; username: string; avatar: string; slotIndex: number }>>([]);
   const [chatMutedUserIds, setChatMutedUserIds] = useState<string[]>([]);
   const [kickedNotice, setKickedNotice] = useState<string | null>(null);
+  const [noticeSubtitle, setNoticeSubtitle] = useState<string | null>(null);
+  const [inviteCardModal, setInviteCardModal] = useState<{
+    roomId: string;
+    roomName: string;
+    hostName: string;
+    hostAvatar: string;
+    stake: number;
+    shareUrl: string;
+    shareText: string;
+    cardImageUrl: string;
+  } | null>(null);
   const [isMuted, setIsMuted] = useState<boolean>(false);
   const [winner, setWinner] = useState<PlayerColor | null>(null);
   const [winReward, setWinReward] = useState<number>(0);
@@ -2004,9 +2016,35 @@ function LudoApp() {
       }
       if (cancelled) return;
 
+      const urlHostName = searchParams.get('hn') || searchParams.get('hostName');
+      const urlHostAvatar = searchParams.get('ha') || searchParams.get('hostAvatar');
+      const urlRoomName = searchParams.get('rn') || searchParams.get('roomName');
+      const urlStake = searchParams.get('s') || searchParams.get('stake');
+      const urlMaxPlayers = searchParams.get('mp') || searchParams.get('players');
+
+      if (!meta && urlHostName) {
+        meta = {
+          id: inviteCode,
+          name: urlRoomName || (lang === 'ar' ? `غرفة ${urlHostName}` : `${urlHostName}'s Room`),
+          hostName: urlHostName,
+          hostAvatar: urlHostAvatar || '',
+          stake: urlStake ? Number(urlStake) || 50 : 50,
+          maxPlayers: urlMaxPlayers ? Number(urlMaxPlayers) || 4 : 4,
+          piecesCount: 4,
+          winRule: 'all',
+          isOpen: true,
+          currentPlayers: 1,
+        };
+      }
+
       if (!meta) {
         setInviteJoinLoading(false);
         setLobbyView('rooms');
+        setNoticeSubtitle(
+          lang === 'ar'
+            ? 'تأكد من أن صاحب الغرفة ما زال فاتحاً للغرفة أو اطلب منه إرسال رابط دعوة جديد.'
+            : 'Make sure the host still has the room open or ask them for a new invite link.'
+        );
         setKickedNotice(
           lang === 'ar'
             ? `❌ الغرفة (${inviteCode}) غير موجودة أو انتهت!`
@@ -2021,6 +2059,11 @@ function LudoApp() {
       if (meta.isOpen === false || (typeof meta.currentPlayers === 'number' && typeof meta.maxPlayers === 'number' && meta.currentPlayers >= meta.maxPlayers)) {
         setInviteJoinLoading(false);
         setLobbyView('rooms');
+        setNoticeSubtitle(
+          lang === 'ar'
+            ? 'هذه الغرفة ممتلئة أو مغلقة حالياً. يمكنك إنشاء غرفة جديدة أو الانضمام لغرفة أخرى.'
+            : 'This room is currently full or closed. You can create or join another room.'
+        );
         setKickedNotice(
           lang === 'ar'
             ? `⚠️ الغرفة (${inviteCode}) ممتلئة أو مغلقة حالياً!`
@@ -2058,7 +2101,8 @@ function LudoApp() {
         setInviteNamePrompt({
           code: inviteCode,
           roomName: meta.name || (lang === 'ar' ? `غرفة ${inviteCode}` : `Room ${inviteCode}`),
-          hostName: meta.hostName || (lang === 'ar' ? 'المضيف' : 'Host'),
+          hostName: meta.hostName || urlHostName || (lang === 'ar' ? 'المضيف' : 'Host'),
+          hostAvatar: meta.hostAvatar || urlHostAvatar || '',
         });
       }
     };
@@ -4823,14 +4867,29 @@ function LudoApp() {
             }}
             className="w-full max-w-sm rounded-3xl bg-slate-900 border-2 border-cyan-400/50 p-6 shadow-2xl space-y-4 text-center"
           >
-            <div className="text-3xl">🎲</div>
+            <div className="flex flex-col items-center gap-2">
+              {inviteNamePrompt.hostAvatar ? (
+                <img
+                  src={inviteNamePrompt.hostAvatar}
+                  alt={inviteNamePrompt.hostName}
+                  className="w-16 h-16 rounded-full object-cover border-2 border-amber-400 shadow-[0_0_18px_rgba(251,191,36,0.45)]"
+                />
+              ) : (
+                <div className="w-16 h-16 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-2xl font-black text-white border-2 border-amber-300 shadow-lg">
+                  {inviteNamePrompt.hostName.charAt(0).toUpperCase()}
+                </div>
+              )}
+              <span className="px-3 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/40 text-amber-300 text-[11px] font-black">
+                {lang === 'ar' ? `دعوة من ${inviteNamePrompt.hostName}` : `Invited by ${inviteNamePrompt.hostName}`}
+              </span>
+            </div>
             <h2 className="text-lg font-black text-white">
               {lang === 'ar' ? 'انضمام لغرفة لودو اسبارك' : 'Join Ludo Spark Room'}
             </h2>
             <p className="text-xs text-slate-300">
               {lang === 'ar'
-                ? `غرفة: ${inviteNamePrompt.roomName} (${inviteNamePrompt.code}) • المضيف: ${inviteNamePrompt.hostName}`
-                : `Room: ${inviteNamePrompt.roomName} (${inviteNamePrompt.code}) • Host: ${inviteNamePrompt.hostName}`}
+                ? `غرفة: ${inviteNamePrompt.roomName} (${inviteNamePrompt.code})`
+                : `Room: ${inviteNamePrompt.roomName} (${inviteNamePrompt.code})`}
             </p>
             <input
               type="text"
@@ -4857,15 +4916,169 @@ function LudoApp() {
           <div className="max-w-sm w-full bg-slate-900 border-2 border-rose-500/60 rounded-3xl p-6 shadow-2xl space-y-4">
             <h2 className="text-lg font-black text-rose-300">{kickedNotice}</h2>
             <p className="text-xs text-slate-400">
-              {lang === 'ar' ? 'تم إنهاء وجودك داخل هذه الغرفة حسب إعدادات المالك والمشرفين.' : 'Access to this room has ended per host moderation.'}
+              {noticeSubtitle || (lang === 'ar' ? 'تم إنهاء وجودك داخل هذه الغرفة حسب إعدادات المالك والمشرفين.' : 'Access to this room has ended per host moderation.')}
             </p>
             <button
               type="button"
-              onClick={confirmExitGame}
+              onClick={() => {
+                setNoticeSubtitle(null);
+                confirmExitGame();
+              }}
               className="w-full py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 text-white font-black text-xs cursor-pointer"
             >
               {lang === 'ar' ? 'العودة إلى الصالة' : 'Return to Lobby'}
             </button>
+          </div>
+        </div>
+      )}
+
+      {inviteCardModal && (
+        <div
+          className="fixed inset-0 z-[125] bg-slate-950/90 backdrop-blur-md flex items-center justify-center p-4"
+          onClick={() => setInviteCardModal(null)}
+        >
+          <div
+            className="w-full max-w-sm rounded-3xl bg-slate-900 border border-amber-500/40 shadow-[0_0_50px_rgba(245,158,11,0.2)] overflow-hidden"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Visual Invite Card Preview */}
+            <div className="relative p-5 bg-gradient-to-br from-[#0c1a36] via-[#101c3d] to-[#1a1033] border-b border-amber-500/25 text-center overflow-hidden">
+              <div className="pointer-events-none absolute -top-12 -right-12 w-36 h-36 rounded-full bg-amber-500/15 blur-2xl" />
+              <div className="pointer-events-none absolute -bottom-12 -left-12 w-36 h-36 rounded-full bg-cyan-500/15 blur-2xl" />
+
+              <div className="relative flex items-center justify-between mb-3">
+                <span className="px-2.5 py-1 rounded-full bg-amber-500/20 border border-amber-400/40 text-[10px] font-black text-amber-300">
+                  🎲 لودو اسبارك
+                </span>
+                <span className="px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-[10px] font-black text-emerald-300">
+                  🪙 {inviteCardModal.stake}
+                </span>
+              </div>
+
+              <div className="relative flex flex-col items-center gap-2.5 my-2">
+                <div className="relative">
+                  <div className="absolute -inset-1 rounded-full bg-gradient-to-tr from-amber-400 via-yellow-300 to-cyan-400 opacity-80 blur-[2px]" />
+                  {inviteCardModal.hostAvatar ? (
+                    <img
+                      src={inviteCardModal.hostAvatar}
+                      alt={inviteCardModal.hostName}
+                      className="relative w-20 h-20 rounded-full object-cover border-2 border-slate-950"
+                    />
+                  ) : (
+                    <div className="relative w-20 h-20 rounded-full bg-gradient-to-br from-amber-500 to-orange-600 flex items-center justify-center text-3xl font-black text-white border-2 border-slate-950">
+                      {inviteCardModal.hostName.charAt(0).toUpperCase()}
+                    </div>
+                  )}
+                </div>
+                <div>
+                  <div className="text-base font-black text-white">{inviteCardModal.hostName}</div>
+                  <div className="text-xs font-bold text-amber-300/90">
+                    {lang === 'ar' ? 'يدعوك للعب على طاولة خاصة!' : 'Invites you to a private table!'}
+                  </div>
+                </div>
+              </div>
+
+              <div className="relative mt-3 py-2 px-3 rounded-2xl bg-black/45 border border-slate-700/80 flex items-center justify-between text-xs">
+                <span className="text-slate-400 font-bold truncate max-w-[160px]">{inviteCardModal.roomName}</span>
+                <span className="font-mono font-black text-cyan-300 tracking-widest">{inviteCardModal.roomId}</span>
+              </div>
+            </div>
+
+            {/* Share Actions */}
+            <div className="p-4 space-y-2.5">
+              <div className="grid grid-cols-2 gap-2">
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (navigator.share) {
+                      try {
+                        await navigator.share({
+                          title: lang === 'ar' ? `دعوة من ${inviteCardModal.hostName} | لودو اسبارك` : `Invite from ${inviteCardModal.hostName}`,
+                          text: inviteCardModal.shareText,
+                          url: inviteCardModal.shareUrl,
+                        });
+                        return;
+                      } catch {}
+                    }
+                    try {
+                      await navigator.clipboard.writeText(inviteCardModal.shareText);
+                      setStatusMessage(lang === 'ar' ? '📤 تم نسخ رابط الدعوة!' : '📤 Invite link copied!');
+                      setInviteCardModal(null);
+                    } catch {}
+                  }}
+                  className="py-2.5 px-3 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-black text-xs cursor-pointer active:scale-95"
+                >
+                  📤 {lang === 'ar' ? 'مشاركة الرابط' : 'Share Link'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    window.open(`https://wa.me/?text=${encodeURIComponent(inviteCardModal.shareText)}`, '_blank');
+                  }}
+                  className="py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-black text-xs cursor-pointer active:scale-95"
+                >
+                  💬 {lang === 'ar' ? 'واتساب' : 'WhatsApp'}
+                </button>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                  <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      const blob = await generateInviteCardBlob({
+                        roomId: inviteCardModal.roomId,
+                        gameTitle: lang === 'ar' ? 'لودو اسبارك' : 'Ludo Spark',
+                        gameIcon: '🎲',
+                        roomName: inviteCardModal.roomName,
+                        hostName: inviteCardModal.hostName,
+                        hostAvatar: inviteCardModal.hostAvatar,
+                        stake: inviteCardModal.stake,
+                        lang: lang === 'en' ? 'en' : 'ar',
+                      });
+                      if (!blob) return;
+                      const file = new File([blob], `invite-${inviteCardModal.roomId}.png`, { type: 'image/png' });
+                      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                        await navigator.share({
+                          title: inviteCardModal.roomName,
+                          text: inviteCardModal.shareText,
+                          files: [file],
+                        });
+                        return;
+                      }
+                      const dlUrl = URL.createObjectURL(blob);
+                      const a = document.createElement('a');
+                      a.href = dlUrl;
+                      a.download = `invite-${inviteCardModal.roomId}.png`;
+                      a.click();
+                      URL.revokeObjectURL(dlUrl);
+                    } catch {}
+                  }}
+                  className="py-2 px-3 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-200 font-black text-xs cursor-pointer active:scale-95"
+                >
+                  🖼️ {lang === 'ar' ? 'مشاركة كصورة' : 'Share Image'}
+                </button>
+                <button
+                  type="button"
+                  onClick={async () => {
+                    try {
+                      await navigator.clipboard.writeText(inviteCardModal.shareText);
+                      setStatusMessage(lang === 'ar' ? '✅ تم نسخ الدعوة!' : '✅ Invite copied!');
+                      setInviteCardModal(null);
+                    } catch {}
+                  }}
+                  className="py-2 px-3 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-black text-xs cursor-pointer active:scale-95"
+                >
+                  📋 {lang === 'ar' ? 'نسخ النص' : 'Copy Text'}
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={() => setInviteCardModal(null)}
+                className="w-full py-2 rounded-xl text-slate-400 hover:text-white text-xs font-bold cursor-pointer"
+              >
+                {lang === 'ar' ? 'إغلاق' : 'Close'}
+              </button>
+            </div>
           </div>
         </div>
       )}
@@ -6218,12 +6431,14 @@ function LudoApp() {
                           type="button"
                           onClick={async () => {
                             const myId = userProfile?.id || '12842582';
-                            void saveRoomMetaToServer({
+                            const inviterName = roomHostName || userProfile?.username || 'Ali';
+                            const inviterAvatar = roomHostAvatar || userProfile?.avatar_url || '/laugh_emote.png';
+                            await saveRoomMetaToServer({
                               id: roomId,
                               name: roomTitle,
                               hostId: roomHostId || myId,
-                              hostName: roomHostName || userProfile?.username || 'Ali',
-                              hostAvatar: roomHostAvatar || userProfile?.avatar_url || '/laugh_emote.png',
+                              hostName: inviterName,
+                              hostAvatar: inviterAvatar,
                               stake: roomStake,
                               maxPlayers: playerCount,
                               piecesCount: pieceCount,
@@ -6237,41 +6452,46 @@ function LudoApp() {
                               currentPlayers: Math.max(1, realtimePeers.length),
                               updatedAt: Date.now(),
                             });
-                            const shareUrl = `${window.location.origin}${window.location.pathname}?r=${encodeURIComponent(roomId)}`;
+                            const shortAvatar = inviterAvatar && !inviterAvatar.startsWith('data:') && inviterAvatar.length < 300 ? inviterAvatar : '';
+                            const qs = new URLSearchParams();
+                            qs.set('hn', inviterName);
+                            if (shortAvatar) qs.set('ha', shortAvatar);
+                            if (roomTitle) qs.set('rn', roomTitle);
+                            if (roomStake) qs.set('s', String(roomStake));
+                            if (playerCount) qs.set('mp', String(playerCount));
+                            const shareUrl = `${window.location.origin}${window.location.pathname}?r=${encodeURIComponent(roomId)}&${qs.toString()}`;
+                            const cardImageUrl = '';
                             const shareText = lang === 'ar'
-                              ? `🎲 تعال العب معايا لودو اسبارك! كود الغرفة: ${roomId}\n${shareUrl}`
-                              : `🎲 Join me in Ludo Spark! Room Code: ${roomId}\n${shareUrl}`;
+                              ? `🎲 ${inviterName} يدعوك للعب لودو اسبارك! كود الغرفة: ${roomId}\n${shareUrl}`
+                              : `🎲 ${inviterName} invited you to Ludo Spark! Room Code: ${roomId}\n${shareUrl}`;
                             if (window.parent !== window) {
                               window.parent.postMessage(
                                 {
                                   type: 'SHARE_INVITE',
-                                  title: 'لودو اسبارك | Ludo Spark',
+                                  title: lang === 'ar' ? `دعوة من ${inviterName} | لودو اسبارك` : `Invite from ${inviterName} | Ludo Spark`,
                                   text: shareText,
                                   url: shareUrl,
                                   roomId,
+                                  roomName: roomTitle,
+                                  hostName: inviterName,
+                                  hostAvatar: inviterAvatar,
+                                  stake: roomStake,
                                   gameKey: 'ludo',
                                 },
                                 '*'
                               );
+                              return;
                             }
-                            try {
-                              if (navigator.share) {
-                                await navigator.share({ title: 'لودو اسبارك | Ludo Spark', text: shareText, url: shareUrl });
-                                return;
-                              }
-                            } catch {}
-                            if (window.parent === window) {
-                              try {
-                                await navigator.clipboard.writeText(shareText);
-                                setStatusMessage(
-                                  lang === 'ar'
-                                    ? '📤 تم نسخ رابط الدعوة! ابعته لصديقك ليدخل معاك فورًا.'
-                                    : '📤 Room invite link copied!'
-                                );
-                              } catch {
-                                window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
-                              }
-                            }
+                            setInviteCardModal({
+                              roomId,
+                              roomName: roomTitle,
+                              hostName: inviterName,
+                              hostAvatar: inviterAvatar,
+                              stake: roomStake,
+                              shareUrl,
+                              shareText,
+                              cardImageUrl,
+                            });
                           }}
                           className="relative overflow-hidden shrink-0 py-3.5 sm:py-4 px-5 rounded-2xl bg-gradient-to-b from-sky-400 via-blue-600 to-indigo-700 hover:from-sky-300 hover:to-indigo-600 text-white font-black text-xs sm:text-sm shadow-[0_0_20px_rgba(56,189,248,0.5)] cursor-pointer active:scale-95 flex items-center justify-center gap-1.5 border-2 border-sky-200/80"
                         >

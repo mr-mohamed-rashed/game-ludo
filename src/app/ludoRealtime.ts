@@ -933,19 +933,47 @@ export async function fetchRoomMetaFromServer(roomId: string): Promise<Partial<P
   } catch {}
 
   try {
-    const presenceMeta = await fetchRoomMetaFromPresence(client, roomId);
+    const { data, error } = await client.from('game_rooms').select('*').eq('id', roomId).maybeSingle();
+    if (!error && data) {
+      return {
+        id: String(data.id),
+        name: data.name,
+        hostId: String(data.host_id),
+        hostName: data.host_name,
+        hostAvatar: data.host_avatar || '',
+        stake: Number(data.stake || 50),
+        maxPlayers: Number(data.max_players || 4),
+        isOpen: data.is_open !== false,
+        roomLevel: Number(data.room_level || 1),
+        roomXp: Number(data.room_xp || 0),
+        roomMatches: Number(data.room_matches || 0),
+        bannedIds: Array.isArray(data.banned_ids) ? data.banned_ids : [],
+        backgroundId: data.background_id || localRaw?.backgroundId,
+        announcement: data.announcement || localRaw?.announcement,
+        winRule: (data.game_meta?.winRule === 'first' ? 'first' : 'all') as 'first' | 'all',
+        piecesCount: Number(data.game_meta?.piecesCount || localRaw?.piecesCount || 4),
+        status: data.status === 'in_game' ? 'in_game' : 'waiting',
+        currentPlayers: Number(data.current_players || 1),
+      };
+    }
+  } catch {}
+
+  try {
+    const presenceMeta = await fetchRoomMetaFromPresence(client, roomId, 2400);
     if (presenceMeta) return presenceMeta;
   } catch {}
 
   return localRaw;
 }
 
-export async function saveRoomMetaToServer(room: PersistentOwnerRoom) {
+export async function saveRoomMetaToServer(room: PersistentOwnerRoom): Promise<boolean> {
   saveOwnerRoomLocal(room);
   const client = getLudoSupabaseClient();
-  if (!client) return;
+  if (!client) return false;
+  let saved = false;
+
   try {
-    const { error } = await client.from('ludo_rooms').upsert({
+    const corePayload = {
       id: room.id,
       name: room.name,
       host_id: room.hostId,
@@ -962,13 +990,13 @@ export async function saveRoomMetaToServer(room: PersistentOwnerRoom) {
       room_xp: room.roomXp,
       room_matches: room.roomMatches,
       banned_ids: room.bannedIds,
-      background_id: room.backgroundId,
-      announcement: room.announcement,
       updated_at: new Date().toISOString(),
-    });
-    if (error) {
-      // Fallback to core columns if newer columns (win_rule, pieces_count, etc.) are absent in ludo_rooms
-      await client.from('ludo_rooms').upsert({
+    };
+    const { error } = await client.from('ludo_rooms').upsert(corePayload);
+    if (!error) {
+      saved = true;
+    } else {
+      const { error: fallbackErr } = await client.from('ludo_rooms').upsert({
         id: room.id,
         name: room.name,
         host_id: room.hostId,
@@ -983,7 +1011,38 @@ export async function saveRoomMetaToServer(room: PersistentOwnerRoom) {
         banned_ids: room.bannedIds,
         updated_at: new Date().toISOString(),
       });
+      if (!fallbackErr) saved = true;
     }
   } catch {}
+
+  try {
+    const { error: gameRoomsErr } = await client.from('game_rooms').upsert({
+      id: room.id,
+      game_key: 'ludo',
+      name: room.name,
+      host_id: room.hostId,
+      host_name: room.hostName,
+      host_avatar: room.hostAvatar,
+      stake: room.stake,
+      max_players: room.maxPlayers,
+      status: room.status || (room.isOpen ? 'waiting' : 'in_game'),
+      current_players: room.currentPlayers || 1,
+      is_open: room.isOpen,
+      room_level: room.roomLevel,
+      room_xp: room.roomXp,
+      room_matches: room.roomMatches,
+      banned_ids: room.bannedIds,
+      background_id: room.backgroundId || 'classic',
+      announcement: room.announcement || '',
+      game_meta: {
+        piecesCount: room.piecesCount || 4,
+        winRule: room.winRule || 'all',
+      },
+      updated_at: new Date().toISOString(),
+    });
+    if (!gameRoomsErr) saved = true;
+  } catch {}
+
+  return saved;
 }
 
