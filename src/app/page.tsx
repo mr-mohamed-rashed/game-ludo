@@ -435,6 +435,13 @@ function LudoApp() {
   const [chatMutedUserIds, setChatMutedUserIds] = useState<string[]>([]);
   const [kickedNotice, setKickedNotice] = useState<string | null>(null);
   const [noticeSubtitle, setNoticeSubtitle] = useState<string | null>(null);
+  const [addedFriendNames, setAddedFriendNames] = useState<string[]>(() => {
+    const rawFriends = searchParams.get('friends') || '';
+    return rawFriends
+      .split(',')
+      .map((s) => s.trim().toLowerCase())
+      .filter(Boolean);
+  });
   const [inviteCardModal, setInviteCardModal] = useState<{
     roomId: string;
     roomName: string;
@@ -4730,6 +4737,35 @@ function LudoApp() {
                           </div>
                         )}
                       </div>
+                      {!isMySeat && dispName && !addedFriendNames.includes(dispName.trim().toLowerCase()) && (
+                        <button
+                          type="button"
+                          onClick={(e) => {
+                            e.stopPropagation();
+                            const cleanName = dispName.trim();
+                            setAddedFriendNames((prev) => [...prev, cleanName.toLowerCase()]);
+                            if (window.parent !== window) {
+                              window.parent.postMessage(
+                                {
+                                  type: 'ADD_FRIEND',
+                                  name: cleanName,
+                                  avatar: avatarImg || '/avatars/avatar_1.jpg',
+                                },
+                                '*'
+                              );
+                            }
+                            setStatusMessage(
+                              lang === 'ar'
+                                ? `🤝 تمت إضافة ${cleanName} إلى الماسنجر!`
+                                : `🤝 Added ${cleanName} to Messenger!`
+                            );
+                          }}
+                          className="absolute -bottom-1 -right-1 z-30 w-5 h-5 sm:w-6 sm:h-6 rounded-full bg-gradient-to-br from-emerald-400 to-cyan-500 hover:from-emerald-300 hover:to-cyan-400 text-slate-950 font-black text-xs sm:text-sm border-2 border-slate-950 shadow-[0_0_10px_rgba(16,185,129,0.7)] flex items-center justify-center cursor-pointer active:scale-90 transition-transform"
+                          title={lang === 'ar' ? `إضافة ${dispName} كصديق` : `Add ${dispName} as friend`}
+                        >
+                          +
+                        </button>
+                      )}
                     </div>
 
                     {!isMySeat && (
