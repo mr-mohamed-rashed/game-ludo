@@ -1903,10 +1903,10 @@ function LudoApp() {
 
     if (shouldAutoFill) {
       const realisticProfiles: Record<PlayerColor, { name: string; avatar: string }> = {
-        red: { name: 'أحمد_المصري', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ahmed99' },
-        green: { name: 'سارة_كامل', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sara77' },
-        yellow: { name: 'كريم_نجم', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Karim55' },
-        blue: { name: 'نور_الهدى', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Nour44' },
+        red: { name: 'كريم_المنصورة', avatar: '/avatars/avatar_1.jpg' },
+        green: { name: 'ليان_دبي', avatar: '/avatars/avatar_3.jpg' },
+        yellow: { name: 'سلطان_الرياض', avatar: '/avatars/avatar_2.jpg' },
+        blue: { name: 'نورا_جدة', avatar: '/avatars/avatar_5.jpg' },
       };
       targetColors.forEach((c) => {
         if (!workingSeats[c]) {
