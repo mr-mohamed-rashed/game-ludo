@@ -117,6 +117,8 @@ function LudoApp() {
   const queryRoomId = queryInviteParam || searchParams.get('roomId');
   const isDirectInviteLink = Boolean(queryInviteParam);
   const queryCoins = searchParams.get('goldCoins');
+  const queryMatchMode = searchParams.get('matchMode');
+  const queryMmPlayersRaw = searchParams.get('mmPlayers');
   const querySkin = (searchParams.get('skin') || searchParams.get('mode') || searchParams.get('theme')) as BoardTheme | null;
   const queryIsHost = searchParams.get('isHost') !== 'false';
   const queryHostId = searchParams.get('hostId') || (queryIsHost ? (queryUserId || '12842582') : 'host-1');
@@ -1124,8 +1126,9 @@ function LudoApp() {
   });
 
   const [userProfile, setUserProfile] = useState<any>(() => {
-    let resolvedId = queryUserId || '12842582';
-    if (!queryUserId && isDirectInviteLink && typeof window !== 'undefined') {
+    let resolvedId = queryUserId || '';
+    let resolvedName = queryUsername || '';
+    if (!resolvedId && typeof window !== 'undefined') {
       try {
         const savedGuestId = localStorage.getItem('ludo_guest_id');
         if (savedGuestId) {
@@ -1134,13 +1137,23 @@ function LudoApp() {
           resolvedId = `guest-${Math.random().toString(36).slice(2, 10)}`;
           localStorage.setItem('ludo_guest_id', resolvedId);
         }
+        if (!resolvedName) {
+          const savedGuestName = localStorage.getItem('ludo_guest_name');
+          if (savedGuestName) {
+            resolvedName = savedGuestName;
+          } else {
+            resolvedName = `Player_${Math.floor(1000 + Math.random() * 9000)}`;
+            localStorage.setItem('ludo_guest_name', resolvedName);
+          }
+        }
       } catch {
         resolvedId = `guest-${Math.random().toString(36).slice(2, 10)}`;
+        resolvedName = `Player_${Math.floor(1000 + Math.random() * 9000)}`;
       }
     }
     return {
-      id: resolvedId,
-      username: queryUsername || (lang === 'ar' ? 'Ali' : 'Ali'),
+      id: resolvedId || `guest-${Math.random().toString(36).slice(2, 10)}`,
+      username: resolvedName || `Player_${Math.floor(1000 + Math.random() * 9000)}`,
       avatar_url: queryAvatar || null,
     };
   });
@@ -1339,10 +1352,10 @@ function LudoApp() {
       if (color === 'green') return lang === 'ar' ? 'اللاعب 3 (الأخضر)' : 'Player 3 (Green)';
       return lang === 'ar' ? 'اللاعب 4 (الأزرق)' : 'Player 4 (Blue)';
     } else if (playerConfig[color] === 'bot') {
-      if (color === 'red') return lang === 'ar' ? 'الساحر (روبوت)' : 'Red (Bot)';
-      if (color === 'green') return lang === 'ar' ? 'الأخضر (روبوت)' : 'Green (Bot)';
-      if (color === 'yellow') return lang === 'ar' ? 'الأصفر (روبوت)' : 'Yellow (Bot)';
-      return lang === 'ar' ? 'الأزرق (روبوت)' : 'Blue (Bot)';
+      if (color === 'red') return 'أحمد_المصري';
+      if (color === 'green') return 'سارة_كامل';
+      if (color === 'yellow') return 'كريم_نجم';
+      return 'نور_الهدى';
     }
     return '';
   };
@@ -1889,12 +1902,18 @@ function LudoApp() {
         : allColors;
 
     if (shouldAutoFill) {
+      const realisticProfiles: Record<PlayerColor, { name: string; avatar: string }> = {
+        red: { name: 'أحمد_المصري', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Ahmed99' },
+        green: { name: 'سارة_كامل', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Sara77' },
+        yellow: { name: 'كريم_نجم', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Karim55' },
+        blue: { name: 'نور_الهدى', avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Nour44' },
+      };
       targetColors.forEach((c) => {
         if (!workingSeats[c]) {
           workingSeats[c] = {
-            id: `bot-${c}`,
-            name: c === 'green' ? 'محمود (بوت)' : c === 'red' ? 'الساحر (بوت)' : c === 'yellow' ? 'صقر (بوت)' : 'النمر (بوت)',
-            avatar: `https://api.dicebear.com/7.x/bottts/svg?seed=Bot${c}`,
+            id: `npc-${c}`,
+            name: realisticProfiles[c].name,
+            avatar: realisticProfiles[c].avatar,
             isBot: true,
             isHost: false,
             isDeputy: false,
@@ -2089,22 +2108,12 @@ function LudoApp() {
       }
       setUserRole('player');
       setInviteJoinLoading(false);
-
-      if (queryUsername) {
-        setGameStarted(true);
-        setStatusMessage(
-          lang === 'ar'
-            ? '🎙️ أهلاً بك في الغرفة — اختر مقعدك للعب!'
-            : '🎙️ Welcome to the room — pick a seat to play!'
-        );
-      } else {
-        setInviteNamePrompt({
-          code: inviteCode,
-          roomName: meta.name || (lang === 'ar' ? `غرفة ${inviteCode}` : `Room ${inviteCode}`),
-          hostName: meta.hostName || urlHostName || (lang === 'ar' ? 'المضيف' : 'Host'),
-          hostAvatar: meta.hostAvatar || urlHostAvatar || '',
-        });
-      }
+      setGameStarted(true);
+      setStatusMessage(
+        lang === 'ar'
+          ? `🎙️ أهلاً ${userProfile?.username || 'بك'} في الغرفة — اختر مقعدك للعب!`
+          : `🎙️ Welcome ${userProfile?.username || ''} — pick a seat to play!`
+      );
     };
 
     void resolveInvite();
@@ -2133,6 +2142,29 @@ function LudoApp() {
         }
       }
       if (queryAutoStart) {
+        if (queryMatchMode === 'random' && queryMmPlayersRaw) {
+          try {
+            const parsed = JSON.parse(queryMmPlayersRaw) as Array<{ id: string; username: string; avatar: string; isBot: boolean }>;
+            if (Array.isArray(parsed) && parsed.length >= 2) {
+              const colors: PlayerColor[] = parsed.length === 2 ? ['red', 'yellow'] : ['red', 'green', 'yellow', 'blue'];
+              const mmSeats: { [key in PlayerColor]: RoomSeatUser | null } = { red: null, green: null, yellow: null, blue: null };
+              colors.forEach((c, idx) => {
+                const p = parsed[idx];
+                if (p) {
+                  mmSeats[c] = {
+                    id: p.id,
+                    name: p.username,
+                    avatar: p.avatar || '/laugh_emote.png',
+                    isBot: Boolean(p.isBot),
+                    isHost: idx === 0,
+                  };
+                }
+              });
+              startMatchFromRoomRef.current(false, (parsed.length === 2 ? 2 : 4) as 2 | 4, mmSeats);
+              return;
+            }
+          } catch {}
+        }
         setGameStarted(true);
         setStatusMessage(
           queryIsHost
