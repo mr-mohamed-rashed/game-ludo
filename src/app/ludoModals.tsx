@@ -177,11 +177,15 @@ export function H2HModal({
   open,
   onClose,
   h2hRecord,
+  tablePlayers = [],
+  onAddFriend,
 }: {
   lang: string;
   open: boolean;
   onClose: () => void;
   h2hRecord: H2HRecord;
+  tablePlayers?: Array<{ id: string; name: string; avatar: string }>;
+  onAddFriend?: (name: string, avatar?: string) => void;
 }) {
   if (!open) return null;
   return (
@@ -225,6 +229,31 @@ export function H2HModal({
             <span className="text-lg font-black text-rose-300">{h2hRecord.opponentWins}</span>
           </div>
         </div>
+
+        {tablePlayers.length > 0 && onAddFriend && (
+          <div className="p-3 rounded-2xl bg-slate-900/70 border border-sky-500/30 space-y-2">
+            <span className="text-[11px] font-black text-sky-300 block">
+              {lang === 'ar' ? '👥 لاعبو الطاولة — أضفهم للماسنجر:' : '👥 Table Players — Add to Messenger:'}
+            </span>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              {tablePlayers.map((tp) => (
+                <div key={tp.id} className="flex items-center justify-between gap-2 p-2 rounded-xl bg-slate-950/70 border border-slate-800">
+                  <div className="flex items-center gap-2 min-w-0">
+                    <img src={tp.avatar || '/avatars/avatar_1.jpg'} alt={tp.name} className="w-7 h-7 rounded-full object-cover border border-amber-400/50 shrink-0" />
+                    <span className="text-xs font-bold text-white truncate">{tp.name}</span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => onAddFriend(tp.name, tp.avatar)}
+                    className="px-2.5 py-1 rounded-lg bg-sky-600 hover:bg-sky-500 text-white text-[10px] font-black cursor-pointer shrink-0"
+                  >
+                    ➕ {lang === 'ar' ? 'إضافة' : 'Add'}
+                  </button>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
 
         <div className="p-3 rounded-2xl bg-slate-900/50 border border-slate-800">
           <span className="text-[11px] font-bold text-slate-300 block mb-2">

@@ -6851,6 +6851,15 @@ function LudoApp() {
         open={showH2HModal}
         onClose={() => setShowH2HModal(false)}
         h2hRecord={h2hRecord}
+        tablePlayers={(Object.values(tableSeats) as Array<RoomSeatUser | null>)
+          .filter((s): s is RoomSeatUser => Boolean(s && s.id !== (userProfile?.id || '')))
+          .map((s) => ({ id: s.id, name: s.name, avatar: s.avatar }))}
+        onAddFriend={(name, avatar) => {
+          if (window.parent !== window) {
+            window.parent.postMessage({ type: 'ADD_FRIEND', name, avatar }, '*');
+          }
+          setStatusMessage(lang === 'ar' ? `🤝 تم إرسال طلب إضافة ${name} للماسنجر!` : `🤝 Added ${name} to Messenger!`);
+        }}
       />
 
       <WinnerModal
