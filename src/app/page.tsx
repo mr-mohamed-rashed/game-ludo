@@ -2142,32 +2142,11 @@ function LudoApp() {
         }
       }
       if (queryAutoStart) {
-        if (queryMatchMode === 'random' && queryMmPlayersRaw) {
-          try {
-            const parsed = JSON.parse(queryMmPlayersRaw) as Array<{ id: string; username: string; avatar: string; isBot: boolean }>;
-            if (Array.isArray(parsed) && parsed.length >= 2) {
-              const colors: PlayerColor[] = parsed.length === 2 ? ['red', 'yellow'] : ['red', 'green', 'yellow', 'blue'];
-              const mmSeats: { [key in PlayerColor]: RoomSeatUser | null } = { red: null, green: null, yellow: null, blue: null };
-              colors.forEach((c, idx) => {
-                const p = parsed[idx];
-                if (p) {
-                  mmSeats[c] = {
-                    id: p.id,
-                    name: p.username,
-                    avatar: p.avatar || '/laugh_emote.png',
-                    isBot: Boolean(p.isBot),
-                    isHost: idx === 0,
-                  };
-                }
-              });
-              startMatchFromRoomRef.current(false, (parsed.length === 2 ? 2 : 4) as 2 | 4, mmSeats);
-              return;
-            }
-          } catch {}
-        }
         setGameStarted(true);
         setStatusMessage(
-          queryIsHost
+          queryMatchMode === 'random'
+            ? (lang === 'ar' ? '⚡ جهّز إعدادات الجيم العشوائي واضغط بلاي!' : '⚡ Setup your random match and press PLAY!')
+            : queryIsHost
             ? (lang === 'ar' ? '🏰 غرفتك مفتوحة — جهّز شكل الملعب والمقاعد وابدأ الجيم!' : '🏰 Your room is open — setup board & seats to start!')
             : (lang === 'ar' ? '🎙️ أهلاً بك في الغرفة — اختر مقعدك للعب أو تابع على المايك!' : '🎙️ Welcome — pick a seat to play or spectate!')
         );
@@ -6459,6 +6438,7 @@ function LudoApp() {
                           </div>
                         )}
 
+                        {queryMatchMode !== 'random' && (
                         <button
                           type="button"
                           onClick={async () => {
@@ -6524,6 +6504,7 @@ function LudoApp() {
                           <span className="relative">📤</span>
                           <span className="relative">{lang === 'ar' ? 'دعوة' : 'Invite'}</span>
                         </button>
+                        )}
                       </div>
                     </div>
                   )}
